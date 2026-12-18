@@ -1,7 +1,7 @@
 import { parseVoicePaymentText } from './parser.js';
 
 const DEFAULT_MERCHANT = {
-  name: 'Sharma Kirana & General Store',
+  name: 'Sharma Kirana Store',
   handle: 'sharma.kirana@demo',
   initials: 'SK',
 };
@@ -18,6 +18,11 @@ const state = {
   currentScreen: 'scanner',
   merchant: { ...DEFAULT_MERCHANT },
   cameraStream: null,
+  torchOn: false,
+  scanActive: false,
+  scanRafId: null,
+  lastScanTime: 0,
+  barcodeDetector: null,
   recognition: null,
   isListening: false,
   simTimerIds: [],
@@ -31,48 +36,37 @@ const scannerHeading = document.getElementById('scanner-heading');
 const paymentHeading = document.getElementById('payment-heading');
 const liveAnnouncer = document.getElementById('live-announcer');
 
-const torchBtn = document.getElementById('torch-btn');
-const cameraToggleBtn = document.getElementById('camera-toggle-btn');
-const cameraBtnLabel = document.getElementById('camera-btn-label');
 const cameraFeed = document.getElementById('camera-feed');
-const cameraStatus = document.getElementById('camera-status');
-const qrScanTarget = document.getElementById('qr-scan-target');
-const primaryScanBtn = document.getElementById('primary-scan-btn');
-const merchantPresetBtns = document.querySelectorAll('.merchant-preset-btn');
+const qrCanvas = document.getElementById('qr-canvas');
+const qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
+const scanBox = document.getElementById('scan-box');
+const scannerStatus = document.getElementById('scanner-status');
+const torchBtn = document.getElementById('torch-btn');
+const retryCameraBtn = document.getElementById('retry-camera-btn');
+const demoScanBtn = document.getElementById('demo-scan-btn');
 
 const backToScannerBtn = document.getElementById('back-to-scanner-btn');
 const merchantAvatar = document.getElementById('merchant-avatar');
-const merchantNameInput = document.getElementById('merchant-name');
-const merchantHandleEl = document.getElementById('merchant-handle');
+const merchantNameDisplay = document.getElementById('merchant-name-display');
+const merchantHandleDisplay = document.getElementById('merchant-handle-display');
 
 const paymentForm = document.getElementById('payment-form');
-const amountFieldGroup = document.getElementById('amount-field-group');
-const descriptionFieldGroup = document.getElementById('description-field-group');
 const amountInput = document.getElementById('amount-input');
+const amountRow = amountInput.closest('.gpay-amount-row');
 const descriptionInput = document.getElementById('description-input');
-const parsedBreakdown = document.getElementById('parsed-breakdown');
-const parsedItemsList = document.getElementById('parsed-items-list');
 const paySubmitBtn = document.getElementById('pay-submit-btn');
 
-const speechCapabilityBadge = document.getElementById('speech-capability-badge');
-const simulateToggleBtn = document.getElementById('simulate-toggle-btn');
-const micPulseContainer = document.getElementById('mic-pulse-container');
+const micPulseWrap = document.getElementById('mic-pulse-wrap');
 const micBtn = document.getElementById('mic-btn');
 const listeningWaves = document.getElementById('listening-waves');
 const micStatusText = document.getElementById('mic-status-text');
-const transcriptBox = document.getElementById('transcript-box');
-const transcriptTag = document.getElementById('transcript-tag');
-const transcriptText = document.getElementById('transcript-text');
-const demoPhraseChips = document.querySelectorAll('.demo-phrase-chip');
-const customPhraseInput = document.getElementById('custom-phrase-input');
-const parseCustomBtn = document.getElementById('parse-custom-btn');
+const transcriptPill = document.getElementById('transcript-pill');
+const demoVoiceChips = document.querySelectorAll('.voice-chip');
 
 const receiptDialog = document.getElementById('receipt-dialog');
 const receiptMerchant = document.getElementById('receipt-merchant');
 const receiptAmount = document.getElementById('receipt-amount');
 const receiptDescription = document.getElementById('receipt-description');
-const aboutDialog = document.getElementById('about-dialog');
-const openAboutBtn = document.getElementById('open-about-btn');
 
 function announce(message) {
   liveAnnouncer.textContent = '';
@@ -86,7 +80,7 @@ function prefersReducedMotion() {
 }
 
 /* ==========================================================================
-   Directional View Transition Navigation
+   Navigation (Directional View Transitions with Fallback)
    ========================================================================== */
 
 function navigateToScreen(targetScreen, direction) {
@@ -99,10 +93,12 @@ function navigateToScreen(targetScreen, direction) {
     state.currentScreen = targetScreen;
 
     if (showPayment) {
+      stopScannerCamera();
       paymentHeading.focus({ preventScroll: true });
     } else {
       stopAllListening();
       scannerHeading.focus({ preventScroll: true });
+      startScannerCamera();
     }
   };
 
@@ -117,96 +113,242 @@ function navigateToScreen(targetScreen, direction) {
       types: [direction],
     });
   } catch {
-    // Fallback for browsers with startViewTransition(cb) but without types option
     document.startViewTransition(updateDOM);
   }
 }
 
 /* ==========================================================================
-   Screen 1: QR Scanner & Optional Local Camera
+   Page 1: Real Live Camera & Real QR Code Scanner
    ========================================================================== */
 
-function applyMerchant(merchant) {
+function getInitials(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'QR';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function parseScannedQrPayload(rawValue) {
+  const text = String(rawValue || '').trim();
+  if (!text) return { ...DEFAULT_MERCHANT };
+
+  // Handle standard UPI QR: upi://pay?pa=merchant@bank&pn=Merchant%20Name&am=50&tn=Snacks
+  if (/^upi:\/\/pay/i.test(text)) {
+    try {
+      const url = new URL(text);
+      const pn = url.searchParams.get('pn')?.trim();
+      const pa = url.searchParams.get('pa')?.trim();
+      const am = url.searchParams.get('am')?.trim();
+      const tn = url.searchParams.get('tn')?.trim();
+      const name = pn || (pa ? pa.split('@')[0] : 'UPI Merchant');
+      return {
+        name,
+        handle: pa || 'scanned-upi@demo',
+        initials: getInitials(name),
+        presetAmount: am || '',
+        presetNote: tn || '',
+      };
+    } catch {
+      // Fallback below
+    }
+  }
+
+  // Handle URL QR codes
+  if (/^https?:\/\//i.test(text)) {
+    try {
+      const url = new URL(text);
+      const host = url.hostname.replace(/^www\./, '');
+      return {
+        name: host,
+        handle: text.length > 42 ? `${text.slice(0, 39)}…` : text,
+        initials: getInitials(host),
+      };
+    } catch {
+      // Fallback below
+    }
+  }
+
+  // Handle plain text QR codes
+  const firstLine = text.split(/\r?\n/)[0].slice(0, 40);
+  return {
+    name: firstLine || 'Scanned QR',
+    handle: 'Scanned QR (Demo)',
+    initials: getInitials(firstLine),
+  };
+}
+
+function applyMerchantAndNavigate(merchant) {
   state.merchant = { ...merchant };
   merchantAvatar.textContent = merchant.initials;
-  merchantNameInput.value = merchant.name;
-  merchantHandleEl.textContent = merchant.handle;
-}
+  merchantNameDisplay.textContent = merchant.name;
+  merchantHandleDisplay.textContent = merchant.handle;
 
-function stopCamera() {
-  if (!state.cameraStream) return;
-  for (const track of state.cameraStream.getTracks()) {
-    track.stop();
+  if (merchant.presetAmount) {
+    amountInput.value = merchant.presetAmount;
+    resizeAmountInput();
   }
-  state.cameraStream = null;
-  cameraFeed.srcObject = null;
-  cameraFeed.hidden = true;
-  cameraToggleBtn.setAttribute('aria-pressed', 'false');
-  cameraBtnLabel.textContent = 'Camera';
-}
-
-async function toggleCamera() {
-  if (state.cameraStream) {
-    stopCamera();
-    cameraStatus.textContent = 'Camera preview stopped.';
-    return;
+  if (merchant.presetNote) {
+    descriptionInput.value = merchant.presetNote;
   }
+  updatePayButtonLabel();
 
-  if (!navigator.mediaDevices?.getUserMedia) {
-    cameraStatus.textContent = 'Live camera API unavailable in this browser. Tap the QR to simulate scanning.';
-    return;
-  }
+  scanBox.classList.add('is-scanned');
+  scannerStatus.textContent = `Scanned ${merchant.name}`;
+  announce(`Scanned QR code for ${merchant.name}`);
 
-  try {
-    cameraStatus.textContent = 'Requesting camera permission…';
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' },
-      audio: false,
-    });
-    state.cameraStream = stream;
-    cameraFeed.srcObject = stream;
-    cameraFeed.hidden = false;
-    cameraToggleBtn.setAttribute('aria-pressed', 'true');
-    cameraBtnLabel.textContent = 'Stop Cam';
-    cameraStatus.textContent = 'Camera active (demo preview). Tap the viewfinder to simulate a QR scan.';
-  } catch {
-    cameraStatus.textContent = 'Camera permission denied or unavailable. Tap the QR code to simulate scanning.';
-  }
-}
-
-function triggerQrScan(merchant = state.merchant) {
-  applyMerchant(merchant);
-  qrScanTarget.classList.add('is-scanned');
-  announce(`Scanned QR code for ${merchant.name}. Opening payment screen.`);
-
-  const delay = prefersReducedMotion() ? 100 : 340;
+  const delay = prefersReducedMotion() ? 100 : 300;
   window.setTimeout(() => {
-    stopCamera();
-    qrScanTarget.classList.remove('is-scanned');
+    scanBox.classList.remove('is-scanned');
     navigateToScreen('payment', 'forward');
   }, delay);
 }
 
-torchBtn.addEventListener('click', () => {
-  const next = torchBtn.getAttribute('aria-pressed') !== 'true';
-  torchBtn.setAttribute('aria-pressed', String(next));
-  screenScanner.classList.toggle('torch-on', next);
-  announce(next ? 'Torch simulation on' : 'Torch simulation off');
+function stopScannerCamera() {
+  state.scanActive = false;
+  if (state.scanRafId) {
+    window.cancelAnimationFrame(state.scanRafId);
+    state.scanRafId = null;
+  }
+  if (state.cameraStream) {
+    for (const track of state.cameraStream.getTracks()) {
+      track.stop();
+    }
+    state.cameraStream = null;
+  }
+  cameraFeed.srcObject = null;
+  state.torchOn = false;
+  torchBtn.hidden = true;
+  torchBtn.setAttribute('aria-pressed', 'false');
+}
+
+async function detectQrFrame() {
+  if (!state.scanActive || cameraFeed.readyState < 2) return null;
+
+  if (state.barcodeDetector) {
+    try {
+      const codes = await state.barcodeDetector.detect(cameraFeed);
+      if (codes.length > 0 && codes[0].rawValue) {
+        return codes[0].rawValue;
+      }
+    } catch {
+      // Fallback to jsQR if BarcodeDetector throws
+      state.barcodeDetector = null;
+    }
+  }
+
+  if (typeof window.jsQR === 'function' && cameraFeed.videoWidth > 0) {
+    const targetWidth = Math.min(480, cameraFeed.videoWidth);
+    const scale = targetWidth / cameraFeed.videoWidth;
+    const targetHeight = Math.round(cameraFeed.videoHeight * scale);
+    if (qrCanvas.width !== targetWidth || qrCanvas.height !== targetHeight) {
+      qrCanvas.width = targetWidth;
+      qrCanvas.height = targetHeight;
+    }
+    qrCtx.drawImage(cameraFeed, 0, 0, targetWidth, targetHeight);
+    const imgData = qrCtx.getImageData(0, 0, targetWidth, targetHeight);
+    const result = window.jsQR(imgData.data, targetWidth, targetHeight, {
+      inversionAttempts: 'dontInvert',
+    });
+    if (result?.data) {
+      return result.data;
+    }
+  }
+
+  return null;
+}
+
+function scheduleScanLoop() {
+  const tick = async (timestamp) => {
+    if (!state.scanActive) return;
+
+    // Scan at ~8 fps to keep battery & CPU low on mobile
+    if (timestamp - state.lastScanTime >= 120) {
+      state.lastScanTime = timestamp;
+      const qrText = await detectQrFrame();
+      if (qrText && state.scanActive) {
+        state.scanActive = false;
+        const parsedMerchant = parseScannedQrPayload(qrText);
+        applyMerchantAndNavigate(parsedMerchant);
+        return;
+      }
+    }
+
+    state.scanRafId = window.requestAnimationFrame(tick);
+  };
+
+  state.scanRafId = window.requestAnimationFrame(tick);
+}
+
+async function startScannerCamera() {
+  if (state.currentScreen !== 'scanner') return;
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    scannerStatus.textContent = 'Camera unavailable — tap Demo QR below';
+    retryCameraBtn.hidden = true;
+    return;
+  }
+
+  scannerStatus.textContent = 'Opening camera…';
+  retryCameraBtn.hidden = true;
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+      audio: false,
+    });
+
+    if (state.currentScreen !== 'scanner') {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+
+    state.cameraStream = stream;
+    cameraFeed.srcObject = stream;
+    await cameraFeed.play().catch(() => {});
+
+    // Expose torch toggle only if device camera supports torch
+    const videoTrack = stream.getVideoTracks()[0];
+    const caps = videoTrack?.getCapabilities?.();
+    torchBtn.hidden = !caps?.torch;
+
+    if ('BarcodeDetector' in window && !state.barcodeDetector) {
+      try {
+        state.barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch {
+        state.barcodeDetector = null;
+      }
+    }
+
+    scannerStatus.textContent = 'Point camera at any QR code';
+    state.scanActive = true;
+    scheduleScanLoop();
+  } catch {
+    scannerStatus.textContent = 'Camera permission needed (or use Demo QR)';
+    retryCameraBtn.hidden = false;
+  }
+}
+
+torchBtn.addEventListener('click', async () => {
+  const track = state.cameraStream?.getVideoTracks()?.[0];
+  if (!track) return;
+  const next = !state.torchOn;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: next }] });
+    state.torchOn = next;
+    torchBtn.setAttribute('aria-pressed', String(next));
+  } catch {
+    torchBtn.hidden = true;
+  }
 });
 
-cameraToggleBtn.addEventListener('click', toggleCamera);
+retryCameraBtn.addEventListener('click', startScannerCamera);
 
-qrScanTarget.addEventListener('click', () => triggerQrScan(DEFAULT_MERCHANT));
-primaryScanBtn.addEventListener('click', () => triggerQrScan(DEFAULT_MERCHANT));
-
-merchantPresetBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    triggerQrScan({
-      name: btn.dataset.merchantName || DEFAULT_MERCHANT.name,
-      handle: btn.dataset.merchantHandle || DEFAULT_MERCHANT.handle,
-      initials: btn.dataset.merchantInitials || DEFAULT_MERCHANT.initials,
-    });
-  });
+demoScanBtn.addEventListener('click', () => {
+  applyMerchantAndNavigate(DEFAULT_MERCHANT);
 });
 
 backToScannerBtn.addEventListener('click', () => {
@@ -214,7 +356,7 @@ backToScannerBtn.addEventListener('click', () => {
 });
 
 /* ==========================================================================
-   Screen 2: Form Validation (:user-invalid + ARIA Sync) & Pay CTA
+   Page 2: Google Pay Input Layout + Validation
    ========================================================================== */
 
 const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
@@ -235,12 +377,12 @@ function linkError(el, shown) {
 function validateAmountField() {
   const raw = amountInput.value.trim();
   if (!raw) {
-    amountInput.setCustomValidity('Please enter an amount greater than 0.');
+    amountInput.setCustomValidity('Please enter an amount.');
     return;
   }
   const num = Number.parseFloat(raw);
   if (!/^\d+(\.\d{1,2})?$/.test(raw) || !Number.isFinite(num) || num <= 0) {
-    amountInput.setCustomValidity('Enter a valid positive amount (e.g. 100 or 40).');
+    amountInput.setCustomValidity('Enter a valid positive amount.');
   } else {
     amountInput.setCustomValidity('');
   }
@@ -256,54 +398,49 @@ function syncFieldAria(el) {
 
   if (isInvalid) {
     el.setAttribute('aria-invalid', 'true');
-    if (!supportsUserInvalid) {
-      el.classList.add('user-invalid-fallback');
-      el.classList.remove('user-valid-fallback');
-    }
+    if (!supportsUserInvalid) el.classList.add('user-invalid-fallback');
     linkError(el, true);
     flaggedControls.add(el);
   } else if (flaggedControls.has(el) || el.getAttribute('aria-invalid') !== 'true') {
     el.setAttribute('aria-invalid', 'false');
-    if (!supportsUserInvalid) {
-      el.classList.remove('user-invalid-fallback');
-      if (dirtyControls.get(el)?.hasBlurred && el.validity.valid) {
-        el.classList.add('user-valid-fallback');
-      }
-    }
+    if (!supportsUserInvalid) el.classList.remove('user-invalid-fallback');
     linkError(el, false);
     flaggedControls.delete(el);
   }
 }
 
+function resizeAmountInput() {
+  const len = amountInput.value.length;
+  amountInput.style.width = `${Math.max(2.4, len + 0.6)}ch`;
+}
+
 function updatePayButtonLabel() {
   validateAmountField();
   const val = amountInput.value.trim();
-  if (val && amountInput.validity.valid) {
-    paySubmitBtn.textContent = `Simulate Pay ₹${val}`;
-  } else {
-    paySubmitBtn.textContent = 'Simulate Demo Payment';
-  }
+  paySubmitBtn.textContent =
+    val && amountInput.validity.valid ? `Pay ₹${val} (Demo)` : 'Pay (Demo)';
 }
 
 amountInput.setAttribute('aria-invalid', 'false');
 
 amountInput.addEventListener('input', () => {
-  const stateObj = dirtyControls.get(amountInput) || { hasInteracted: false, hasBlurred: false };
-  stateObj.hasInteracted = true;
-  dirtyControls.set(amountInput, stateObj);
+  const st = dirtyControls.get(amountInput) || { hasInteracted: false, hasBlurred: false };
+  st.hasInteracted = true;
+  dirtyControls.set(amountInput, st);
+  resizeAmountInput();
   syncFieldAria(amountInput);
   updatePayButtonLabel();
 });
 
 amountInput.addEventListener('blur', () => {
-  const stateObj = dirtyControls.get(amountInput) || { hasInteracted: false, hasBlurred: false };
-  stateObj.hasBlurred = true;
-  dirtyControls.set(amountInput, stateObj);
+  const st = dirtyControls.get(amountInput) || { hasInteracted: false, hasBlurred: false };
+  st.hasBlurred = true;
+  dirtyControls.set(amountInput, st);
   syncFieldAria(amountInput);
 });
 
 /* ==========================================================================
-   Screen 2: Voice Recognition + Simulated Listening Animation & Auto-Fill
+   Page 2: Extra Mic Button (Web Speech API + Simulated Listening Fallback)
    ========================================================================== */
 
 function clearSimTimers() {
@@ -315,7 +452,7 @@ function clearSimTimers() {
 function setListeningVisual(active, statusMessage) {
   state.isListening = active;
   micBtn.setAttribute('aria-pressed', String(active));
-  micPulseContainer.classList.toggle('is-listening', active);
+  micPulseWrap.classList.toggle('is-listening', active);
   listeningWaves.hidden = !active;
   if (statusMessage) {
     micStatusText.textContent = statusMessage;
@@ -328,31 +465,31 @@ function stopAllListening() {
     try {
       state.recognition.abort();
     } catch {
-      // Ignore abort errors when recognition already ended
+      // Ignore abort errors
     }
     state.recognition = null;
   }
-  setListeningVisual(false, 'Tap the mic and say e.g. “Pay 100 rupees for biscuits”');
+  setListeningVisual(false, 'Tap mic to say amount & item');
 }
 
 function flashAutofilledFields() {
-  amountFieldGroup.classList.add('is-autofilled');
-  descriptionFieldGroup.classList.add('is-autofilled');
+  amountRow.classList.add('is-autofilled');
+  descriptionInput.classList.add('is-autofilled');
   const id = window.setTimeout(() => {
-    amountFieldGroup.classList.remove('is-autofilled');
-    descriptionFieldGroup.classList.remove('is-autofilled');
-  }, 1100);
+    amountRow.classList.remove('is-autofilled');
+    descriptionInput.classList.remove('is-autofilled');
+  }, 950);
   state.simTimerIds.push(id);
 }
 
-function applyParsedVoiceResult(rawPhrase, sourceLabel = 'Heard') {
+function applyParsedVoiceResult(rawPhrase) {
   const parsed = parseVoicePaymentText(rawPhrase);
-  transcriptBox.hidden = false;
-  transcriptTag.textContent = sourceLabel;
-  transcriptText.textContent = `“${rawPhrase}”`;
+  transcriptPill.hidden = false;
+  transcriptPill.textContent = `“${rawPhrase}”`;
 
   if (parsed.formattedAmount) {
     amountInput.value = parsed.formattedAmount;
+    resizeAmountInput();
     const st = dirtyControls.get(amountInput) || { hasInteracted: true, hasBlurred: true };
     st.hasInteracted = true;
     st.hasBlurred = true;
@@ -365,27 +502,12 @@ function applyParsedVoiceResult(rawPhrase, sourceLabel = 'Heard') {
     descriptionInput.value = parsed.description;
   }
 
-  if (parsed.items.length > 1) {
-    parsedItemsList.innerHTML = '';
-    for (const item of parsed.items) {
-      const li = document.createElement('li');
-      li.textContent = `${item.label}: ₹${item.amount}`;
-      parsedItemsList.appendChild(li);
-    }
-    parsedBreakdown.hidden = false;
-  } else {
-    parsedBreakdown.hidden = true;
-    parsedItemsList.innerHTML = '';
-  }
-
   if (parsed.formattedAmount) {
     flashAutofilledFields();
-    const descMsg = parsed.description ? ` for ${parsed.description}` : '';
-    micStatusText.textContent = `Auto-filled ₹${parsed.formattedAmount}${descMsg}`;
-    announce(`Auto-filled amount ${parsed.formattedAmount} rupees${descMsg}.`);
+    micStatusText.textContent = 'Auto-filled from voice';
+    announce(`Auto-filled ${parsed.formattedAmount} rupees ${parsed.description ? `for ${parsed.description}` : ''}`);
   } else {
-    micStatusText.textContent = 'Could not detect an amount. Try saying “Pay 100 rupees for biscuits”.';
-    announce('Could not detect an amount from that phrase.');
+    micStatusText.textContent = 'Could not detect amount — try again';
   }
 }
 
@@ -394,27 +516,25 @@ function runSimulatedListening(phrase) {
   const targetPhrase =
     phrase || DEMO_PHRASES[state.demoCycleIndex++ % DEMO_PHRASES.length];
 
-  setListeningVisual(true, 'Listening (simulated)… speak or watch live parse');
-  transcriptBox.hidden = false;
-  transcriptTag.textContent = 'Simulated';
-  transcriptText.textContent = '…';
-  announce('Simulated listening started.');
+  setListeningVisual(true, 'Listening (simulated)…');
+  transcriptPill.hidden = false;
+  transcriptPill.textContent = '…';
 
   const words = targetPhrase.split(/\s+/);
-  const stepMs = prefersReducedMotion() ? 45 : 160;
+  const stepMs = prefersReducedMotion() ? 45 : 150;
 
   words.forEach((_, idx) => {
-    const tId = window.setTimeout(() => {
-      transcriptText.textContent = `“${words.slice(0, idx + 1).join(' ')}”`;
+    const id = window.setTimeout(() => {
+      transcriptPill.textContent = `“${words.slice(0, idx + 1).join(' ')}”`;
     }, stepMs * (idx + 1));
-    state.simTimerIds.push(tId);
+    state.simTimerIds.push(id);
   });
 
-  const finishId = window.setTimeout(() => {
+  const doneId = window.setTimeout(() => {
     setListeningVisual(false);
-    applyParsedVoiceResult(targetPhrase, 'Simulated');
+    applyParsedVoiceResult(targetPhrase);
   }, stepMs * (words.length + 1) + 120);
-  state.simTimerIds.push(finishId);
+  state.simTimerIds.push(doneId);
 }
 
 function startLiveSpeechRecognition() {
@@ -424,7 +544,6 @@ function startLiveSpeechRecognition() {
   }
 
   stopAllListening();
-
   const recognition = new SpeechRecognitionCtor();
   recognition.lang = 'en-IN';
   recognition.interimResults = true;
@@ -433,30 +552,23 @@ function startLiveSpeechRecognition() {
 
   let finalTranscript = '';
 
-  setListeningVisual(true, 'Listening… say “Pay 100 rupees for biscuits”');
-  transcriptBox.hidden = false;
-  transcriptTag.textContent = 'Listening';
-  transcriptText.textContent = 'Waiting for speech…';
+  setListeningVisual(true, 'Listening… speak now');
+  transcriptPill.hidden = false;
+  transcriptPill.textContent = 'Listening…';
 
   recognition.onresult = (event) => {
     let interim = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      if (result.isFinal) {
-        finalTranscript += `${result[0].transcript} `;
-      } else {
-        interim += result[0].transcript;
-      }
+      const res = event.results[i];
+      if (res.isFinal) finalTranscript += `${res[0].transcript} `;
+      else interim += res[0].transcript;
     }
-    const current = (finalTranscript || interim).trim();
-    if (current) {
-      transcriptText.textContent = `“${current}”`;
-    }
+    const text = (finalTranscript || interim).trim();
+    if (text) transcriptPill.textContent = `“${text}”`;
   };
 
   recognition.onerror = () => {
     state.recognition = null;
-    // Seamless fallback to simulated listening animation when mic is unavailable/blocked
     runSimulatedListening();
   };
 
@@ -465,12 +577,8 @@ function startLiveSpeechRecognition() {
     if (!state.isListening) return;
     setListeningVisual(false);
     const spoken = finalTranscript.trim();
-    if (spoken) {
-      applyParsedVoiceResult(spoken, 'Heard');
-    } else {
-      // If user ended without audio detected, run a helpful simulated demo
-      runSimulatedListening();
-    }
+    if (spoken) applyParsedVoiceResult(spoken);
+    else runSimulatedListening();
   };
 
   try {
@@ -480,57 +588,24 @@ function startLiveSpeechRecognition() {
   }
 }
 
-function initSpeechCapabilityUI() {
-  if (SpeechRecognitionCtor) {
-    speechCapabilityBadge.textContent = 'Speech recognition ready • Falls back to simulation';
-    simulateToggleBtn.hidden = false;
-  } else {
-    speechCapabilityBadge.textContent = 'Speech API unavailable here • Simulated listening ready';
-    simulateToggleBtn.hidden = true;
-  }
-}
-
 micBtn.addEventListener('click', () => {
   if (state.isListening) {
     stopAllListening();
     return;
   }
-  if (SpeechRecognitionCtor) {
-    startLiveSpeechRecognition();
-  } else {
-    runSimulatedListening();
-  }
+  if (SpeechRecognitionCtor) startLiveSpeechRecognition();
+  else runSimulatedListening();
 });
 
-simulateToggleBtn.addEventListener('click', () => {
-  runSimulatedListening();
-});
-
-demoPhraseChips.forEach((chip) => {
+demoVoiceChips.forEach((chip) => {
   chip.addEventListener('click', () => {
     const phrase = chip.dataset.phrase;
     if (phrase) runSimulatedListening(phrase);
   });
 });
 
-parseCustomBtn.addEventListener('click', () => {
-  const phrase = customPhraseInput.value.trim();
-  if (!phrase) {
-    customPhraseInput.focus();
-    return;
-  }
-  runSimulatedListening(phrase);
-});
-
-customPhraseInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing) {
-    e.preventDefault();
-    parseCustomBtn.click();
-  }
-});
-
 /* ==========================================================================
-   Form Submission & Native <dialog> Modals
+   Submit & Native Modal Receipt
    ========================================================================== */
 
 paymentForm.addEventListener('submit', (e) => {
@@ -547,9 +622,9 @@ paymentForm.addEventListener('submit', (e) => {
     return;
   }
 
-  receiptMerchant.textContent = merchantNameInput.value;
+  receiptMerchant.textContent = merchantNameDisplay.textContent;
   receiptAmount.textContent = `₹${amountInput.value.trim()}`;
-  receiptDescription.textContent = descriptionInput.value.trim() || 'No description added';
+  receiptDescription.textContent = descriptionInput.value.trim() || '—';
   receiptDialog.showModal();
 });
 
@@ -559,18 +634,13 @@ receiptDialog.addEventListener('close', () => {
   if (action === 'rescan') {
     amountInput.value = '';
     descriptionInput.value = '';
-    parsedBreakdown.hidden = true;
-    transcriptBox.hidden = true;
+    transcriptPill.hidden = true;
+    resizeAmountInput();
     updatePayButtonLabel();
     navigateToScreen('scanner', 'backward');
   }
 });
 
-openAboutBtn.addEventListener('click', () => {
-  aboutDialog.showModal();
-});
-
-// Fallback for browsers without <dialog closedby="any">
 if (!('closedBy' in HTMLDialogElement.prototype)) {
   const isOutside = (e, dialog) => {
     const r = dialog.getBoundingClientRect();
@@ -587,5 +657,6 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
   }
 }
 
-initSpeechCapabilityUI();
+resizeAmountInput();
 updatePayButtonLabel();
+startScannerCamera();
