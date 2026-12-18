@@ -270,17 +270,30 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   border-bottom-right-radius: 24px;
 }
 
-/* Laser line appears only when a QR code is detected */
+/* Laser beam + soft scan trail appears only when a QR code is detected */
 .scan-laser {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  top: 20px;
+  left: 12px;
+  right: 12px;
+  top: 16px;
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #8ab4f8, #ffffff, #8ab4f8, transparent);
-  box-shadow: 0 0 12px rgba(138, 180, 248, 0.95);
+  background: linear-gradient(90deg, transparent 0%, #4285f4 16%, #ffffff 50%, #4285f4 84%, transparent 100%);
+  box-shadow:
+    0 0 12px 2px rgba(66, 133, 244, 0.95),
+    0 0 28px 6px rgba(168, 199, 250, 0.65);
   opacity: 0;
+  pointer-events: none;
+}
+
+.scan-laser::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 32px;
+  background: linear-gradient(to top, rgba(66, 133, 244, 0.36), transparent);
   pointer-events: none;
 }
 
@@ -290,7 +303,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 
 @media (prefers-reduced-motion: no-preference) {
   .scan-box.is-scanning-qr .scan-laser {
-    animation: qr-detect-sweep 0.38s ease-in-out 1 forwards;
+    animation: qr-detect-sweep 1.15s ease-in-out infinite alternate;
   }
 }
 
@@ -299,7 +312,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
     transform: translateY(0);
   }
   to {
-    transform: translateY(256px);
+    transform: translateY(260px);
   }
 }
 
@@ -680,7 +693,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .smart-mic-pill {
   position: relative;
   z-index: 1;
-  height: 56px;
+  height: 44px;
   max-width: 100%;
   padding: 0 16px;
   border-radius: 999px;

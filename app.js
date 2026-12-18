@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=11';
+import { parseVoicePaymentText } from './parser.js?v=12';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -20,6 +20,7 @@ const state = {
   cameraStream: null,
   torchOn: false,
   scanActive: false,
+  isScanningTransition: false,
   scanRafId: null,
   lastScanTime: 0,
   barcodeDetector: null,
@@ -200,6 +201,10 @@ function parseScannedQrPayload(rawValue) {
 }
 
 function applyMerchantAndNavigate(merchant) {
+  if (state.isScanningTransition) return;
+  state.isScanningTransition = true;
+  state.scanActive = false;
+
   state.merchant = { ...merchant };
   merchantAvatar.textContent = merchant.initials;
   merchantNameDisplay.textContent = merchant.name;
@@ -219,10 +224,11 @@ function applyMerchantAndNavigate(merchant) {
   setScannerStatus(`Scanning ${merchant.name}…`);
   announce(`Scanned QR code for ${merchant.name}`);
 
-  const delay = prefersReducedMotion() ? 100 : 400;
+  const delay = prefersReducedMotion() ? 600 : 3500;
   window.setTimeout(() => {
     scanBox.classList.remove('is-scanning-qr');
     setScannerStatus('');
+    state.isScanningTransition = false;
     navigateToScreen('payment', 'forward');
   }, delay);
 }
