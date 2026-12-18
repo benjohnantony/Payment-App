@@ -635,13 +635,19 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .mic-tile-wrap {
   position: relative;
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mic-tile-wrap.is-listening {
+  flex: 1;
 }
 
 .mic-tile-ring {
   position: absolute;
   inset: -4px;
   border-radius: 999px;
-  border: 2px solid rgba(242, 184, 181, 0.78);
+  border: 2px solid rgba(168, 199, 250, 0.72);
   opacity: 0;
   pointer-events: none;
 }
@@ -665,6 +671,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   position: relative;
   z-index: 1;
   height: 48px;
+  max-width: 100%;
   padding: 0 18px 0 15px;
   border-radius: 999px;
   border: 1.5px solid transparent;
@@ -681,7 +688,14 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   gap: 8px;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(66, 133, 244, 0.28);
-  transition: transform 0.12s ease, box-shadow 0.2s ease;
+  transition: transform 0.12s ease, box-shadow 0.2s ease, width 0.2s ease;
+}
+
+.smart-mic-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .smart-mic-pill:hover {
@@ -703,16 +717,25 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 .smart-mic-pill[aria-pressed="true"] {
+  width: 100%;
   background:
-    linear-gradient(#3b1d20, #3b1d20) padding-box,
-    linear-gradient(125deg, #f2b8b5, #ea4335, #fbbc04) border-box;
-  color: #fce8e6;
-  box-shadow: 0 4px 18px rgba(242, 184, 181, 0.34);
+    linear-gradient(#182235, #182235) padding-box,
+    linear-gradient(125deg, #4285f4, #a8c7fa, #81c995, #4285f4) border-box;
+  color: #a8c7fa;
+  box-shadow: 0 4px 20px rgba(168, 199, 250, 0.34);
 }
 
-.smart-mic-pill[aria-pressed="true"] .smart-mic-icon,
+.smart-mic-pill[aria-pressed="true"] .smart-mic-label {
+  font-weight: 500;
+  font-style: italic;
+}
+
+.smart-mic-pill[aria-pressed="true"] .smart-mic-icon {
+  color: #a8c7fa;
+}
+
 .smart-mic-pill[aria-pressed="true"] .smart-sparkle-icon {
-  color: #f2b8b5;
+  color: #fbbc04;
 }
 
 .gpay-action-tile {

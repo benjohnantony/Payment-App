@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=6';
+import { parseVoicePaymentText } from './parser.js?v=7';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -620,11 +620,15 @@ function setListeningVisual(active) {
   }
 }
 
-function setSubjectLiveBlueText(text) {
-  descriptionInput.classList.remove('is-autofilled');
-  descriptionInput.classList.add('is-listening-text');
-  descriptionInput.value = text;
-  resizeNoteInput();
+function setMicLiveTranscript(text) {
+  if (!smartMicLabel) return;
+  const clean = String(text || '').trim();
+  if (!clean) {
+    smartMicLabel.textContent = 'Listening…';
+    return;
+  }
+  const display = clean.length > 32 ? `…${clean.slice(-30)}` : clean;
+  smartMicLabel.textContent = `“${display}”`;
 }
 
 function stopAllListening() {
@@ -637,7 +641,6 @@ function stopAllListening() {
     }
     state.recognition = null;
   }
-  descriptionInput.classList.remove('is-listening-text');
   setListeningVisual(false);
 }
 
@@ -690,14 +693,13 @@ function runSimulatedListening(phrase) {
     phrase || DEMO_PHRASES[state.demoCycleIndex++ % DEMO_PHRASES.length];
 
   setListeningVisual(true);
-  setSubjectLiveBlueText('Listening…');
 
   const words = targetPhrase.split(/\s+/);
   const stepMs = prefersReducedMotion() ? 45 : 140;
 
   words.forEach((_, idx) => {
     const id = window.setTimeout(() => {
-      setSubjectLiveBlueText(words.slice(0, idx + 1).join(' '));
+      setMicLiveTranscript(words.slice(0, idx + 1).join(' '));
     }, stepMs * (idx + 1));
     state.simTimerIds.push(id);
   });
@@ -725,7 +727,6 @@ function startLiveSpeechRecognition() {
   let finalTranscript = '';
 
   setListeningVisual(true);
-  setSubjectLiveBlueText('Listening…');
 
   recognition.onresult = (event) => {
     let interim = '';
@@ -735,7 +736,7 @@ function startLiveSpeechRecognition() {
       else interim += res[0].transcript;
     }
     const text = (finalTranscript || interim).trim();
-    if (text) setSubjectLiveBlueText(text);
+    if (text) setMicLiveTranscript(text);
   };
 
   recognition.onerror = () => {
