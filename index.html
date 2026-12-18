@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Scan &amp; Voice Pay — Free Mobile Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="device-stage">
+    <div class="phone-frame" role="application" aria-label="Mobile Payment Prototype">
+      <!-- Persistent Demo Disclaimer Banner -->
+      <div class="demo-banner" role="note">
+        <span class="demo-dot" aria-hidden="true"></span>
+        <span>UI Prototype Only • No real Google Pay or payments</span>
+        <button type="button" class="banner-info-btn" id="open-about-btn" aria-label="About this prototype">
+          Info
+        </button>
+      </div>
+
+      <!-- Screen-reader polite announcer for voice, scan, and validation status -->
+      <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+      <main class="screens-host" id="screens-host">
+        <!-- =========================================================
+             SCREEN 1: QR SCANNER (Google Pay-inspired)
+             ========================================================= -->
+        <section id="screen-scanner" class="screen screen--scanner is-active" aria-labelledby="scanner-heading">
+          <header class="scanner-topbar">
+            <div class="brand-chip">
+              <span class="brand-g-ring" aria-hidden="true"></span>
+              <h1 id="scanner-heading" tabindex="-1">Scan any QR</h1>
+            </div>
+            <div class="topbar-actions">
+              <button
+                type="button"
+                id="torch-btn"
+                class="icon-pill-btn"
+                aria-pressed="false"
+                aria-label="Toggle flashlight simulation"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M6 2h12v3l-2 3v14H8V8L6 5V2zm2 2v.4L9.7 7H14.3L16 4.4V4H8zm2 5v11h4V9h-4zm2 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                </svg>
+                <span class="btn-label-sm">Torch</span>
+              </button>
+              <button
+                type="button"
+                id="camera-toggle-btn"
+                class="icon-pill-btn"
+                aria-pressed="false"
+                aria-label="Use live device camera"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                </svg>
+                <span class="btn-label-sm" id="camera-btn-label">Camera</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="viewfinder-area">
+            <!-- Optional live camera feed (only active if user enables it) -->
+            <video id="camera-feed" class="camera-feed" autoplay playsinline muted hidden></video>
+
+            <!-- Interactive QR Reticle -->
+            <div class="reticle-wrapper">
+              <button
+                type="button"
+                id="qr-scan-target"
+                class="qr-target-btn"
+                aria-describedby="scanner-instruction"
+              >
+                <!-- 4-color Google-inspired viewfinder corners -->
+                <span class="corner corner--tl" aria-hidden="true"></span>
+                <span class="corner corner--tr" aria-hidden="true"></span>
+                <span class="corner corner--bl" aria-hidden="true"></span>
+                <span class="corner corner--br" aria-hidden="true"></span>
+
+                <!-- Scanning laser line -->
+                <span class="scan-laser" aria-hidden="true"></span>
+
+                <!-- Simulated QR Code Card inside viewfinder -->
+                <span class="simulated-qr-card">
+                  <svg class="qr-svg" viewBox="0 0 100 100" width="128" height="128" role="img" aria-label="Sample Merchant QR Code">
+                    <rect width="100" height="100" rx="10" fill="#ffffff"/>
+                    <!-- Finder squares -->
+                    <rect x="8" y="8" width="26" height="26" rx="4" fill="#1f1f1f"/>
+                    <rect x="13" y="13" width="16" height="16" rx="2" fill="#ffffff"/>
+                    <rect x="17" y="17" width="8" height="8" rx="1" fill="#1a73e8"/>
+
+                    <rect x="66" y="8" width="26" height="26" rx="4" fill="#1f1f1f"/>
+                    <rect x="71" y="13" width="16" height="16" rx="2" fill="#ffffff"/>
+                    <rect x="75" y="17" width="8" height="8" rx="1" fill="#34a853"/>
+
+                    <rect x="8" y="66" width="26" height="26" rx="4" fill="#1f1f1f"/>
+                    <rect x="13" y="71" width="16" height="16" rx="2" fill="#ffffff"/>
+                    <rect x="17" y="75" width="8" height="8" rx="1" fill="#ea4335"/>
+
+                    <!-- Data modules -->
+                    <path fill="#1f1f1f" d="M40 10h6v6h-6zm10 0h8v6h-8zm-10 10h12v6H40zm16 0h6v12h-6zm-8 10h6v6h-6zm-8 10h6v6h-6zm12 0h10v6H52zm16 0h8v6h-8zm14 0h10v6H82zM10 42h6v10h-6zm10 0h12v6H20zm16 6h6v12h-6zm10 0h8v8h-8zm14 0h10v6H60zm16 4h6v10h-6zm10 0h6v6h-6zM40 64h8v8h-8zm14 0h6v12h-6zm14 2h10v6H68zm14 0h10v10H82zM40 78h10v6H40zm14 6h12v8H54zm18-2h8v10h-8zm14 4h6v6h-6z"/>
+                  </svg>
+                  <span class="qr-tap-badge">Tap QR to Scan</span>
+                </span>
+
+                <!-- Scan success overlay -->
+                <span class="scan-lock-overlay" id="scan-lock-overlay" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                  <span>QR Detected!</span>
+                </span>
+              </button>
+            </div>
+
+            <p id="scanner-instruction" class="scanner-hint">
+              Point at a QR code or tap the viewfinder to scan
+            </p>
+            <p id="camera-status" class="camera-status" aria-live="polite"></p>
+          </div>
+
+          <!-- Bottom Sheet: Quick Scan Action & Sample Merchants -->
+          <div class="scanner-sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-header">
+              <h2>Ready to scan</h2>
+              <button type="button" id="primary-scan-btn" class="primary-scan-btn">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 4v-4h2v6h-6v-2h4zM8 8h8v8H8V8zm2 2v4h4v-4h-4z"/>
+                </svg>
+                <span>Simulate QR Scan</span>
+              </button>
+            </div>
+
+            <p class="sheet-subtitle">Or pick a sample merchant QR:</p>
+            <ul class="merchant-preset-list">
+              <li>
+                <button
+                  type="button"
+                  class="merchant-preset-btn"
+                  data-merchant-name="Sharma Kirana &amp; General Store"
+                  data-merchant-handle="sharma.kirana@demo"
+                  data-merchant-initials="SK"
+                  data-merchant-category="Groceries &amp; Daily Needs"
+                >
+                  <span class="avatar avatar--blue" aria-hidden="true">SK</span>
+                  <span class="preset-meta">
+                    <strong>Sharma Kirana &amp; General Store</strong>
+                    <span>Groceries &amp; Daily Needs</span>
+                  </span>
+                  <span class="preset-chevron" aria-hidden="true">Scan →</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="merchant-preset-btn"
+                  data-merchant-name="Namma Tea &amp; Bakery"
+                  data-merchant-handle="namma.bakery@demo"
+                  data-merchant-initials="NT"
+                  data-merchant-category="Snacks &amp; Beverages"
+                >
+                  <span class="avatar avatar--green" aria-hidden="true">NT</span>
+                  <span class="preset-meta">
+                    <strong>Namma Tea &amp; Bakery</strong>
+                    <span>Snacks &amp; Beverages</span>
+                  </span>
+                  <span class="preset-chevron" aria-hidden="true">Scan →</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             SCREEN 2: PAYMENT PAGE WITH VOICE AUTO-FILL
+             ========================================================= -->
+        <section id="screen-payment" class="screen screen--payment" aria-labelledby="payment-heading" hidden>
+          <header class="payment-topbar">
+            <button type="button" id="back-to-scanner-btn" class="back-btn" aria-label="Back to QR scanner">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+              </svg>
+              <span>Scanner</span>
+            </button>
+            <h1 id="payment-heading" class="topbar-title" tabindex="-1">Pay Merchant (Demo)</h1>
+            <span class="demo-pill">Sandbox</span>
+          </header>
+
+          <div class="payment-scroll">
+            <!-- Scanned Merchant Card -->
+            <section class="merchant-card" aria-label="Merchant details">
+              <div class="merchant-avatar-lg" id="merchant-avatar" aria-hidden="true">SK</div>
+              <div class="merchant-info">
+                <label for="merchant-name" class="field-label-inline">Paying to</label>
+                <input
+                  type="text"
+                  id="merchant-name"
+                  name="merchantName"
+                  class="merchant-name-input"
+                  value="Sharma Kirana &amp; General Store"
+                  readonly
+                  aria-describedby="merchant-handle-text"
+                >
+                <p id="merchant-handle-text" class="merchant-handle">
+                  <span id="merchant-handle">sharma.kirana@demo</span>
+                  <span class="verified-demo-badge">Verified Demo QR</span>
+                </p>
+              </div>
+            </section>
+
+            <!-- Payment Form -->
+            <form id="payment-form" class="payment-form" novalidate>
+              <!-- Amount Field -->
+              <div class="field-group field-group--amount" id="amount-field-group">
+                <label for="amount-input" class="field-label">Amount (INR) <span aria-hidden="true">*</span></label>
+                <span id="amount-hint" class="field-hint">Enter amount or tap the mic below to auto-fill</span>
+                <div class="amount-input-wrap">
+                  <span class="currency-symbol" aria-hidden="true">₹</span>
+                  <input
+                    type="text"
+                    id="amount-input"
+                    name="amount"
+                    inputmode="decimal"
+                    pattern="^\d+(\.\d{1,2})?$"
+                    placeholder="0"
+                    required
+                    enterkeyhint="next"
+                    aria-describedby="amount-hint"
+                    data-error="amount-error"
+                  >
+                </div>
+                <div id="amount-error" class="error-msg">
+                  <span role="img" aria-label="Error">⚠</span> Enter a valid amount greater than 0 (e.g., 100 or 40).
+                </div>
+              </div>
+
+              <!-- Description / Note Field -->
+              <div class="field-group" id="description-field-group">
+                <label for="description-input" class="field-label">Description / What's this for?</label>
+                <span id="description-hint" class="field-hint">Auto-filled from your voice command or editable manually</span>
+                <input
+                  type="text"
+                  id="description-input"
+                  name="description"
+                  maxlength="120"
+                  placeholder="e.g., Biscuits, Milk"
+                  enterkeyhint="done"
+                  aria-describedby="description-hint"
+                >
+              </div>
+
+              <!-- Parsed Item Breakdown Chips (shown when multiple items parsed) -->
+              <div id="parsed-breakdown" class="parsed-breakdown" hidden aria-live="polite">
+                <span class="breakdown-label">Detected items:</span>
+                <ul id="parsed-items-list" class="parsed-items-list"></ul>
+              </div>
+
+              <!-- Prominent Voice Mic Section -->
+              <section class="voice-card" aria-labelledby="voice-section-title">
+                <div class="voice-card-header">
+                  <div>
+                    <h2 id="voice-section-title">Voice Auto-Fill</h2>
+                    <p id="speech-capability-badge" class="speech-capability">Checking speech support…</p>
+                  </div>
+                  <button type="button" id="simulate-toggle-btn" class="text-chip-btn" hidden>
+                    Simulate Instead
+                  </button>
+                </div>
+
+                <!-- Prominent Mic Button + Animated Listening Rings -->
+                <div class="mic-stage">
+                  <div class="mic-pulse-container" id="mic-pulse-container">
+                    <span class="pulse-ring pulse-ring--1" aria-hidden="true"></span>
+                    <span class="pulse-ring pulse-ring--2" aria-hidden="true"></span>
+                    <button
+                      type="button"
+                      id="mic-btn"
+                      class="mic-btn"
+                      aria-pressed="false"
+                      aria-describedby="mic-status-text"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+                        <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- Animated Equalizer Bars (visible while listening) -->
+                  <div class="listening-waves" id="listening-waves" aria-hidden="true" hidden>
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+
+                  <p id="mic-status-text" class="mic-status" aria-live="polite">
+                    Tap the mic and say e.g. “Pay 100 rupees for biscuits”
+                  </p>
+                </div>
+
+                <!-- Live / Simulated Transcript Bubble -->
+                <div id="transcript-box" class="transcript-box" hidden>
+                  <span class="transcript-tag" id="transcript-tag">Heard</span>
+                  <p id="transcript-text" class="transcript-text"></p>
+                </div>
+
+                <!-- Instant Demo Phrases (One-tap Simulated Voice Demos) -->
+                <div class="demo-phrases">
+                  <p class="demo-phrases-label">Try simulated voice demos:</p>
+                  <div class="demo-chip-row">
+                    <button
+                      type="button"
+                      class="demo-phrase-chip"
+                      data-phrase="Pay 100 rupees for biscuits"
+                    >
+                      “Pay 100 rupees for biscuits”
+                    </button>
+                    <button
+                      type="button"
+                      class="demo-phrase-chip"
+                      data-phrase="pay 10 for biscut and 30 for milk"
+                    >
+                      “pay 10 for biscut and 30 for milk”
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Custom Phrase Tester (always available, zero cost) -->
+                <div class="custom-phrase-row">
+                  <label for="custom-phrase-input" class="visually-hidden">Test custom voice phrase</label>
+                  <input
+                    type="text"
+                    id="custom-phrase-input"
+                    class="custom-phrase-input"
+                    placeholder="Or type any phrase to test parser…"
+                    enterkeyhint="go"
+                  >
+                  <button type="button" id="parse-custom-btn" class="custom-parse-btn">
+                    Parse
+                  </button>
+                </div>
+              </section>
+
+              <!-- Submit / Simulated Pay CTA -->
+              <div class="submit-footer">
+                <button type="submit" id="pay-submit-btn" class="pay-submit-btn">
+                  Simulate Demo Payment
+                </button>
+                <p class="footer-disclaimer">
+                  Demo prototype only — no real bank, UPI, or Google Pay transaction occurs.
+                </p>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native Modal Dialog: Simulated Receipt -->
+  <dialog id="receipt-dialog" class="demo-dialog" aria-labelledby="receipt-title" closedby="any">
+    <div class="dialog-inner">
+      <div class="receipt-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+      </div>
+      <h1 id="receipt-title">Demo Flow Complete</h1>
+      <p class="dialog-subtitle">
+        Simulated payment only — <strong>no real payment was processed</strong> and no Google Pay integration is connected.
+      </p>
+
+      <dl class="receipt-summary">
+        <div class="receipt-row">
+          <dt>Merchant</dt>
+          <dd id="receipt-merchant">—</dd>
+        </div>
+        <div class="receipt-row">
+          <dt>Amount</dt>
+          <dd id="receipt-amount">—</dd>
+        </div>
+        <div class="receipt-row">
+          <dt>Description</dt>
+          <dd id="receipt-description">—</dd>
+        </div>
+      </dl>
+
+      <form method="dialog" class="dialog-actions">
+        <button value="edit" class="btn-secondary" autofocus>Edit Details</button>
+        <button value="rescan" class="btn-primary">Scan Another QR</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Prototype Disclaimer Info -->
+  <dialog id="about-dialog" class="demo-dialog" aria-labelledby="about-title" closedby="any">
+    <div class="dialog-inner">
+      <h1 id="about-title">About This Free Prototype</h1>
+      <p class="dialog-subtitle">
+        This is a 100% free, client-side mobile web prototype built for demonstration purposes:
+      </p>
+      <ul class="about-list">
+        <li><strong>No Real Payments:</strong> Not affiliated with or connected to Google Pay, UPI, or any payment gateway.</li>
+        <li><strong>Screen 1 (QR Scanner):</strong> Interactive scanner viewfinder with optional local camera preview and sample merchant QR presets.</li>
+        <li><strong>Screen 2 (Voice Auto-Fill):</strong> Uses browser Web Speech API when supported, or a simulated listening animation + local text parser to auto-fill Amount and Description.</li>
+      </ul>
+      <form method="dialog" class="dialog-actions">
+        <button value="close" class="btn-primary" autofocus>Got it</button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>
