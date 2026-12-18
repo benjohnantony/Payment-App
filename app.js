@@ -1,7 +1,7 @@
 import { parseVoicePaymentText } from './parser.js';
 
 const DEFAULT_MERCHANT = {
-  name: 'Sharma Kirana Store',
+  name: 'SHARMA KIRANA STORE',
   handle: 'sharma.kirana@demo',
   initials: 'SK',
 };
@@ -39,13 +39,21 @@ const liveAnnouncer = document.getElementById('live-announcer');
 const cameraFeed = document.getElementById('camera-feed');
 const qrCanvas = document.getElementById('qr-canvas');
 const qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
+const galleryQrInput = document.getElementById('gallery-qr-input');
 const scanBox = document.getElementById('scan-box');
 const scannerStatus = document.getElementById('scanner-status');
+
+const scannerCloseBtn = document.getElementById('scanner-close-btn');
 const torchBtn = document.getElementById('torch-btn');
+const demoQrIconBtn = document.getElementById('demo-qr-icon-btn');
+const openAboutBtn = document.getElementById('open-about-btn');
+const uploadGalleryBtn = document.getElementById('upload-gallery-btn');
 const retryCameraBtn = document.getElementById('retry-camera-btn');
-const demoScanBtn = document.getElementById('demo-scan-btn');
+const bottomDemoSheetBtn = document.getElementById('bottom-demo-sheet-btn');
 
 const backToScannerBtn = document.getElementById('back-to-scanner-btn');
+const paymentInfoBtn = document.getElementById('payment-info-btn');
+const paymentMenuBtn = document.getElementById('payment-menu-btn');
 const merchantAvatar = document.getElementById('merchant-avatar');
 const merchantNameDisplay = document.getElementById('merchant-name-display');
 const merchantHandleDisplay = document.getElementById('merchant-handle-display');
@@ -67,6 +75,7 @@ const receiptDialog = document.getElementById('receipt-dialog');
 const receiptMerchant = document.getElementById('receipt-merchant');
 const receiptAmount = document.getElementById('receipt-amount');
 const receiptDescription = document.getElementById('receipt-description');
+const aboutDialog = document.getElementById('about-dialog');
 
 function announce(message) {
   liveAnnouncer.textContent = '';
@@ -77,6 +86,16 @@ function announce(message) {
 
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function setScannerStatus(message) {
+  if (!message) {
+    scannerStatus.hidden = true;
+    scannerStatus.textContent = '';
+  } else {
+    scannerStatus.hidden = false;
+    scannerStatus.textContent = message;
+  }
 }
 
 /* ==========================================================================
@@ -118,7 +137,7 @@ function navigateToScreen(targetScreen, direction) {
 }
 
 /* ==========================================================================
-   Page 1: Real Live Camera & Real QR Code Scanner
+   Page 1: Live Camera QR Scanner & Gallery QR Upload
    ========================================================================== */
 
 function getInitials(name) {
@@ -132,7 +151,6 @@ function parseScannedQrPayload(rawValue) {
   const text = String(rawValue || '').trim();
   if (!text) return { ...DEFAULT_MERCHANT };
 
-  // Handle standard UPI QR: upi://pay?pa=merchant@bank&pn=Merchant%20Name&am=50&tn=Snacks
   if (/^upi:\/\/pay/i.test(text)) {
     try {
       const url = new URL(text);
@@ -140,7 +158,7 @@ function parseScannedQrPayload(rawValue) {
       const pa = url.searchParams.get('pa')?.trim();
       const am = url.searchParams.get('am')?.trim();
       const tn = url.searchParams.get('tn')?.trim();
-      const name = pn || (pa ? pa.split('@')[0] : 'UPI Merchant');
+      const name = (pn || (pa ? pa.split('@')[0] : 'UPI MERCHANT')).toUpperCase();
       return {
         name,
         handle: pa || 'scanned-upi@demo',
@@ -153,11 +171,10 @@ function parseScannedQrPayload(rawValue) {
     }
   }
 
-  // Handle URL QR codes
   if (/^https?:\/\//i.test(text)) {
     try {
       const url = new URL(text);
-      const host = url.hostname.replace(/^www\./, '');
+      const host = url.hostname.replace(/^www\./, '').toUpperCase();
       return {
         name: host,
         handle: text.length > 42 ? `${text.slice(0, 39)}…` : text,
@@ -168,10 +185,9 @@ function parseScannedQrPayload(rawValue) {
     }
   }
 
-  // Handle plain text QR codes
-  const firstLine = text.split(/\r?\n/)[0].slice(0, 40);
+  const firstLine = text.split(/\r?\n/)[0].slice(0, 40).toUpperCase();
   return {
-    name: firstLine || 'Scanned QR',
+    name: firstLine || 'SCANNED QR',
     handle: 'Scanned QR (Demo)',
     initials: getInitials(firstLine),
   };
@@ -189,16 +205,18 @@ function applyMerchantAndNavigate(merchant) {
   }
   if (merchant.presetNote) {
     descriptionInput.value = merchant.presetNote;
+    resizeNoteInput();
   }
   updatePayButtonLabel();
 
   scanBox.classList.add('is-scanned');
-  scannerStatus.textContent = `Scanned ${merchant.name}`;
+  setScannerStatus(`Scanned ${merchant.name}`);
   announce(`Scanned QR code for ${merchant.name}`);
 
-  const delay = prefersReducedMotion() ? 100 : 300;
+  const delay = prefersReducedMotion() ? 100 : 280;
   window.setTimeout(() => {
     scanBox.classList.remove('is-scanned');
+    setScannerStatus('');
     navigateToScreen('payment', 'forward');
   }, delay);
 }
@@ -217,7 +235,6 @@ function stopScannerCamera() {
   }
   cameraFeed.srcObject = null;
   state.torchOn = false;
-  torchBtn.hidden = true;
   torchBtn.setAttribute('aria-pressed', 'false');
 }
 
@@ -231,7 +248,6 @@ async function detectQrFrame() {
         return codes[0].rawValue;
       }
     } catch {
-      // Fallback to jsQR if BarcodeDetector throws
       state.barcodeDetector = null;
     }
   }
@@ -261,14 +277,12 @@ function scheduleScanLoop() {
   const tick = async (timestamp) => {
     if (!state.scanActive) return;
 
-    // Scan at ~8 fps to keep battery & CPU low on mobile
     if (timestamp - state.lastScanTime >= 120) {
       state.lastScanTime = timestamp;
       const qrText = await detectQrFrame();
       if (qrText && state.scanActive) {
         state.scanActive = false;
-        const parsedMerchant = parseScannedQrPayload(qrText);
-        applyMerchantAndNavigate(parsedMerchant);
+        applyMerchantAndNavigate(parseScannedQrPayload(qrText));
         return;
       }
     }
@@ -283,12 +297,12 @@ async function startScannerCamera() {
   if (state.currentScreen !== 'scanner') return;
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    scannerStatus.textContent = 'Camera unavailable — tap Demo QR below';
+    setScannerStatus('Camera unavailable — tap bottom sheet for Demo QR');
     retryCameraBtn.hidden = true;
     return;
   }
 
-  scannerStatus.textContent = 'Opening camera…';
+  setScannerStatus('');
   retryCameraBtn.hidden = true;
 
   try {
@@ -310,11 +324,6 @@ async function startScannerCamera() {
     cameraFeed.srcObject = stream;
     await cameraFeed.play().catch(() => {});
 
-    // Expose torch toggle only if device camera supports torch
-    const videoTrack = stream.getVideoTracks()[0];
-    const caps = videoTrack?.getCapabilities?.();
-    torchBtn.hidden = !caps?.torch;
-
     if ('BarcodeDetector' in window && !state.barcodeDetector) {
       try {
         state.barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
@@ -323,40 +332,112 @@ async function startScannerCamera() {
       }
     }
 
-    scannerStatus.textContent = 'Point camera at any QR code';
     state.scanActive = true;
     scheduleScanLoop();
   } catch {
-    scannerStatus.textContent = 'Camera permission needed (or use Demo QR)';
+    setScannerStatus('Allow camera to scan, or tap bottom sheet for Demo QR');
     retryCameraBtn.hidden = false;
   }
 }
 
 torchBtn.addEventListener('click', async () => {
   const track = state.cameraStream?.getVideoTracks()?.[0];
-  if (!track) return;
+  const caps = track?.getCapabilities?.();
+  if (!track || !caps?.torch) {
+    setScannerStatus('Flashlight unavailable on this browser');
+    window.setTimeout(() => setScannerStatus(''), 2000);
+    return;
+  }
   const next = !state.torchOn;
   try {
     await track.applyConstraints({ advanced: [{ torch: next }] });
     state.torchOn = next;
     torchBtn.setAttribute('aria-pressed', String(next));
   } catch {
-    torchBtn.hidden = true;
+    setScannerStatus('Flashlight unavailable');
   }
+});
+
+uploadGalleryBtn.addEventListener('click', () => {
+  galleryQrInput.click();
+});
+
+galleryQrInput.addEventListener('change', async () => {
+  const file = galleryQrInput.files?.[0];
+  galleryQrInput.value = '';
+  if (!file) return;
+
+  const img = new Image();
+  const objectUrl = URL.createObjectURL(file);
+  img.onload = async () => {
+    try {
+      const maxDim = 960;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      qrCanvas.width = w;
+      qrCanvas.height = h;
+      qrCtx.drawImage(img, 0, 0, w, h);
+
+      let found = null;
+      if (state.barcodeDetector) {
+        try {
+          const codes = await state.barcodeDetector.detect(qrCanvas);
+          if (codes.length > 0 && codes[0].rawValue) found = codes[0].rawValue;
+        } catch {
+          // fallback to jsQR
+        }
+      }
+      if (!found && typeof window.jsQR === 'function') {
+        const imgData = qrCtx.getImageData(0, 0, w, h);
+        const res = window.jsQR(imgData.data, w, h);
+        if (res?.data) found = res.data;
+      }
+
+      if (found) {
+        applyMerchantAndNavigate(parseScannedQrPayload(found));
+      } else {
+        setScannerStatus('No QR code found in image');
+        window.setTimeout(() => setScannerStatus(''), 2500);
+      }
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objectUrl);
+    setScannerStatus('Could not read selected image');
+  };
+  img.src = objectUrl;
 });
 
 retryCameraBtn.addEventListener('click', startScannerCamera);
 
-demoScanBtn.addEventListener('click', () => {
-  applyMerchantAndNavigate(DEFAULT_MERCHANT);
+[scannerCloseBtn, demoQrIconBtn, bottomDemoSheetBtn].forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyMerchantAndNavigate(DEFAULT_MERCHANT);
+  });
 });
+
+openAboutBtn.addEventListener('click', () => aboutDialog.showModal());
+paymentInfoBtn.addEventListener('click', () => aboutDialog.showModal());
 
 backToScannerBtn.addEventListener('click', () => {
   navigateToScreen('scanner', 'backward');
 });
 
+paymentMenuBtn.addEventListener('click', () => {
+  amountInput.value = '';
+  descriptionInput.value = '';
+  transcriptPill.hidden = true;
+  resizeAmountInput();
+  resizeNoteInput();
+  updatePayButtonLabel();
+  micStatusText.textContent = 'Tap mic to speak';
+});
+
 /* ==========================================================================
-   Page 2: Google Pay Input Layout + Validation
+   Page 2: Google Pay Dark Input Layout + Validation
    ========================================================================== */
 
 const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
@@ -411,14 +492,27 @@ function syncFieldAria(el) {
 
 function resizeAmountInput() {
   const len = amountInput.value.length;
-  amountInput.style.width = `${Math.max(2.4, len + 0.6)}ch`;
+  amountInput.style.width = `${Math.max(1.8, len + 0.5)}ch`;
+}
+
+function resizeNoteInput() {
+  const len = descriptionInput.value.length;
+  if (len === 0) {
+    descriptionInput.style.width = '112px';
+  } else {
+    descriptionInput.style.width = `min(290px, ${Math.max(12, len + 5)}ch)`;
+  }
 }
 
 function updatePayButtonLabel() {
   validateAmountField();
   const val = amountInput.value.trim();
-  paySubmitBtn.textContent =
-    val && amountInput.validity.valid ? `Pay ₹${val} (Demo)` : 'Pay (Demo)';
+  paySubmitBtn.setAttribute(
+    'aria-label',
+    val && amountInput.validity.valid
+      ? `Proceed with demo payment of ${val} rupees`
+      : 'Proceed with demo payment'
+  );
 }
 
 amountInput.setAttribute('aria-invalid', 'false');
@@ -438,6 +532,8 @@ amountInput.addEventListener('blur', () => {
   dirtyControls.set(amountInput, st);
   syncFieldAria(amountInput);
 });
+
+descriptionInput.addEventListener('input', resizeNoteInput);
 
 /* ==========================================================================
    Page 2: Extra Mic Button (Web Speech API + Simulated Listening Fallback)
@@ -469,7 +565,7 @@ function stopAllListening() {
     }
     state.recognition = null;
   }
-  setListeningVisual(false, 'Tap mic to say amount & item');
+  setListeningVisual(false, 'Tap mic to speak');
 }
 
 function flashAutofilledFields() {
@@ -500,12 +596,15 @@ function applyParsedVoiceResult(rawPhrase) {
 
   if (parsed.description) {
     descriptionInput.value = parsed.description;
+    resizeNoteInput();
   }
 
   if (parsed.formattedAmount) {
     flashAutofilledFields();
     micStatusText.textContent = 'Auto-filled from voice';
-    announce(`Auto-filled ${parsed.formattedAmount} rupees ${parsed.description ? `for ${parsed.description}` : ''}`);
+    announce(
+      `Auto-filled ${parsed.formattedAmount} rupees ${parsed.description ? `for ${parsed.description}` : ''}`
+    );
   } else {
     micStatusText.textContent = 'Could not detect amount — try again';
   }
@@ -636,6 +735,7 @@ receiptDialog.addEventListener('close', () => {
     descriptionInput.value = '';
     transcriptPill.hidden = true;
     resizeAmountInput();
+    resizeNoteInput();
     updatePayButtonLabel();
     navigateToScreen('scanner', 'backward');
   }
@@ -658,5 +758,6 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 }
 
 resizeAmountInput();
+resizeNoteInput();
 updatePayButtonLabel();
 startScannerCamera();

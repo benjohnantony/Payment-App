@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Scan &amp; Voice Pay — Prototype</title>
+  <meta name="theme-color" content="#131316">
+  <title>Pay Prototype</title>
   <link rel="stylesheet" href="styles.css">
   <script src="jsQR.min.js" defer></script>
   <script type="module" src="app.js"></script>
@@ -15,39 +16,49 @@
 
       <main class="screens-host" id="screens-host">
         <!-- =========================================================
-             PAGE 1: GOOGLE PAY-STYLE LIVE CAMERA QR SCANNER
+             PAGE 1: GOOGLE PAY-STYLE QR SCANNER (Matches Reference)
              ========================================================= -->
         <section id="screen-scanner" class="screen screen--scanner" aria-labelledby="scanner-heading">
-          <!-- Live Rear Camera Video -->
           <video id="camera-feed" class="camera-feed" autoplay playsinline muted></video>
           <canvas id="qr-canvas" class="visually-hidden" aria-hidden="true"></canvas>
+          <input type="file" id="gallery-qr-input" accept="image/*" class="visually-hidden">
 
-          <!-- Dark Scrim Overlay with Clear Center Viewfinder -->
           <div class="scanner-overlay">
             <header class="scanner-topbar">
-              <h1 id="scanner-heading" class="visually-hidden" tabindex="-1">Scan QR Code</h1>
-              <span class="demo-chip-dark">Prototype • No real payments</span>
-              <button
-                type="button"
-                id="torch-btn"
-                class="circle-icon-btn"
-                aria-pressed="false"
-                aria-label="Toggle flashlight"
-                hidden
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                  <path d="M6 2h12v3l-2 3v14H8V8L6 5V2zm2 2v.4L9.7 7H14.3L16 4.4V4H8zm2 5v11h4V9h-4z"/>
+              <h1 id="scanner-heading" class="visually-hidden" tabindex="-1">Scan any QR code</h1>
+              <button type="button" id="scanner-close-btn" class="icon-btn-light" aria-label="Use demo QR">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
                 </svg>
               </button>
+
+              <div class="scanner-top-right">
+                <button type="button" id="torch-btn" class="icon-btn-light" aria-pressed="false" aria-label="Toggle flashlight">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 2h10v3l-2 3v14H9V8L7 5V2z"/>
+                    <path d="M7 5h10"/>
+                    <circle cx="12" cy="12" r="1"/>
+                  </svg>
+                </button>
+                <button type="button" id="demo-qr-icon-btn" class="icon-btn-light" aria-label="Simulate QR scan">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+                    <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm11-2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h3v2h-3v-2zm-2 2h2v3h-2v-3zm-2 1h2v2h-2v-2zm4 0h3v2h-3v-2z"/>
+                  </svg>
+                </button>
+                <button type="button" id="open-about-btn" class="icon-btn-light" aria-label="Prototype information">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                    <path d="M12 8a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 12 8zm0 2.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm0 5.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>
+                  </svg>
+                </button>
+              </div>
             </header>
 
-            <div class="viewfinder-center">
+            <div class="scanner-middle">
               <div class="scan-box" id="scan-box">
                 <span class="corner corner--tl" aria-hidden="true"></span>
                 <span class="corner corner--tr" aria-hidden="true"></span>
                 <span class="corner corner--bl" aria-hidden="true"></span>
                 <span class="corner corner--br" aria-hidden="true"></span>
-                <span class="scan-laser" aria-hidden="true"></span>
 
                 <div class="scan-lock-overlay" id="scan-lock-overlay" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
@@ -56,127 +67,161 @@
                 </div>
               </div>
 
-              <p id="scanner-status" class="scanner-status" aria-live="polite">
-                Starting camera…
-              </p>
-            </div>
+              <button type="button" id="upload-gallery-btn" class="gallery-pill-btn">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/>
+                  <path d="m21 15-4.5-4.5L7 20"/>
+                </svg>
+                <span>Upload from gallery</span>
+              </button>
 
-            <footer class="scanner-footer">
-              <button type="button" id="retry-camera-btn" class="pill-btn-dark" hidden>
+              <p id="scanner-status" class="scanner-status-pill" aria-live="polite" hidden></p>
+              <button type="button" id="retry-camera-btn" class="retry-cam-pill" hidden>
                 Enable Camera
               </button>
-              <button type="button" id="demo-scan-btn" class="pill-btn-dark">
-                Tap for Demo QR
-              </button>
-            </footer>
+            </div>
+
+            <!-- Bottom Dark Rounded Sheet (Matches Reference) -->
+            <button type="button" id="bottom-demo-sheet-btn" class="scanner-bottom-sheet" aria-label="Tap to simulate QR scan">
+              <span class="sheet-drag-bar" aria-hidden="true"></span>
+              <span class="sheet-title">Scan any QR code to pay</span>
+              <span class="sheet-sub">Prototype Demo • Tap here or scan a QR</span>
+            </button>
           </div>
         </section>
 
         <!-- =========================================================
-             PAGE 2: GOOGLE PAY-STYLE INPUT PAGE + EXTRA MIC
+             PAGE 2: GOOGLE PAY DARK INPUT SCREEN + EXTRA MIC
              ========================================================= -->
         <section id="screen-payment" class="screen screen--payment" aria-labelledby="payment-heading" hidden>
           <header class="payment-topbar">
-            <button type="button" id="back-to-scanner-btn" class="icon-back-btn" aria-label="Back to QR scanner">
+            <button type="button" id="back-to-scanner-btn" class="icon-btn-light" aria-label="Close and return to scanner">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
               </svg>
             </button>
-            <span class="demo-chip-light">Prototype • No real pay</span>
+
+            <div class="payment-top-right">
+              <span class="demo-tag-dark">Demo only</span>
+              <button type="button" id="payment-info-btn" class="icon-btn-light" aria-label="Prototype information">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+                  <line x1="12" y1="8" x2="12" y2="12.5"/>
+                  <circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none"/>
+                </svg>
+              </button>
+              <button type="button" id="payment-menu-btn" class="icon-btn-light" aria-label="Reset fields">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+                  <path d="M12 8a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 12 8zm0 2.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm0 5.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>
+                </svg>
+              </button>
+            </div>
           </header>
 
           <form id="payment-form" class="gpay-form" novalidate>
-            <!-- Centered Merchant Identity -->
-            <div class="gpay-merchant">
-              <div class="merchant-avatar" id="merchant-avatar" aria-hidden="true">SK</div>
-              <h1 id="payment-heading" class="merchant-title" tabindex="-1">
-                Paying <span id="merchant-name-display">Sharma Kirana Store</span>
-              </h1>
-              <p id="merchant-handle-display" class="merchant-handle">sharma.kirana@demo</p>
-            </div>
+            <div class="gpay-center-stack">
+              <!-- Payee Header -->
+              <div class="gpay-payee">
+                <div class="payee-avatar" id="merchant-avatar" aria-hidden="true">SK</div>
+                <p class="paying-label">Paying</p>
+                <h1 id="payment-heading" class="payee-name-row" tabindex="-1">
+                  <span id="merchant-name-display">SHARMA KIRANA STORE</span>
+                  <svg class="verified-shield" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.2 13.3-3.1-3.1 1.41-1.41 1.69 1.69 4.24-4.24 1.41 1.41-5.65 5.65z"/>
+                  </svg>
+                </h1>
+                <p id="merchant-handle-display" class="payee-subtext">sharma.kirana@demo</p>
+              </div>
 
-            <!-- Centered Big Amount Input -->
-            <div class="gpay-amount-block">
-              <label for="amount-input" class="visually-hidden">Amount in rupees</label>
-              <div class="gpay-amount-row">
-                <span class="gpay-currency" aria-hidden="true">₹</span>
+              <!-- Centered Big Amount -->
+              <div class="gpay-amount-wrap">
+                <label for="amount-input" class="visually-hidden">Amount in rupees</label>
+                <div class="gpay-amount-row">
+                  <span class="gpay-currency" aria-hidden="true">₹</span>
+                  <input
+                    type="text"
+                    id="amount-input"
+                    name="amount"
+                    class="gpay-amount-input"
+                    inputmode="decimal"
+                    pattern="^\d+(\.\d{1,2})?$"
+                    placeholder="0"
+                    required
+                    enterkeyhint="next"
+                    data-error="amount-error"
+                  >
+                </div>
+                <div id="amount-error" class="error-msg">
+                  <span role="img" aria-label="Error">⚠</span> Enter amount
+                </div>
+              </div>
+
+              <!-- Compact Dark "Add note" Pill -->
+              <div class="gpay-note-wrap">
+                <label for="description-input" class="visually-hidden">Add note</label>
                 <input
                   type="text"
-                  id="amount-input"
-                  name="amount"
-                  class="gpay-amount-input"
-                  inputmode="decimal"
-                  pattern="^\d+(\.\d{1,2})?$"
-                  placeholder="0"
-                  required
-                  enterkeyhint="next"
-                  data-error="amount-error"
+                  id="description-input"
+                  name="description"
+                  class="gpay-note-input"
+                  maxlength="100"
+                  placeholder="Add note"
+                  enterkeyhint="done"
                 >
               </div>
-              <div id="amount-error" class="error-msg">
-                <span role="img" aria-label="Error">⚠</span> Enter a valid amount
+
+              <!-- Extra Prominent Voice Mic -->
+              <div class="gpay-voice-area">
+                <div class="mic-pulse-wrap" id="mic-pulse-wrap">
+                  <span class="pulse-ring pulse-ring--1" aria-hidden="true"></span>
+                  <span class="pulse-ring pulse-ring--2" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    id="mic-btn"
+                    class="gpay-mic-btn"
+                    aria-pressed="false"
+                    aria-label="Speak amount and note"
+                    aria-describedby="mic-status-text"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                      <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="listening-waves" id="listening-waves" aria-hidden="true" hidden>
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+
+                <p id="mic-status-text" class="mic-status" aria-live="polite">
+                  Tap mic to speak
+                </p>
+
+                <p id="transcript-pill" class="transcript-pill" hidden></p>
+
+                <div class="demo-voice-chips" aria-label="Sample voice phrases">
+                  <button type="button" class="voice-chip" data-phrase="Pay 100 rupees for biscuits">
+                    “Pay 100 rupees for biscuits”
+                  </button>
+                  <button type="button" class="voice-chip" data-phrase="pay 10 for biscut and 30 for milk">
+                    “pay 10 for biscut and 30 for milk”
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Centered Pill Description / Note Input -->
-            <div class="gpay-note-block">
-              <label for="description-input" class="visually-hidden">Add a note</label>
-              <input
-                type="text"
-                id="description-input"
-                name="description"
-                class="gpay-note-input"
-                maxlength="100"
-                placeholder="Add a note"
-                enterkeyhint="done"
+            <!-- Bottom-Right Periwinkle Arrow Action Button (Matches Reference) -->
+            <div class="gpay-bottom-action">
+              <button
+                type="submit"
+                id="pay-submit-btn"
+                class="gpay-next-btn"
+                aria-label="Proceed with demo payment"
               >
-            </div>
-
-            <!-- Extra Prominent Voice Mic Control -->
-            <div class="gpay-voice-block">
-              <div class="mic-pulse-wrap" id="mic-pulse-wrap">
-                <span class="pulse-ring pulse-ring--1" aria-hidden="true"></span>
-                <span class="pulse-ring pulse-ring--2" aria-hidden="true"></span>
-                <button
-                  type="button"
-                  id="mic-btn"
-                  class="gpay-mic-btn"
-                  aria-pressed="false"
-                  aria-label="Speak amount and description"
-                  aria-describedby="mic-status-text"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-                    <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
-                  </svg>
-                </button>
-              </div>
-
-              <div class="listening-waves" id="listening-waves" aria-hidden="true" hidden>
-                <span></span><span></span><span></span><span></span><span></span>
-              </div>
-
-              <p id="mic-status-text" class="mic-hint" aria-live="polite">
-                Tap mic to say amount &amp; item
-              </p>
-
-              <!-- Minimal Live Transcript (hidden until active) -->
-              <p id="transcript-pill" class="transcript-pill" hidden></p>
-
-              <!-- Quick Demo Voice Chips -->
-              <div class="demo-voice-chips" aria-label="Voice demo examples">
-                <button type="button" class="voice-chip" data-phrase="Pay 100 rupees for biscuits">
-                  “Pay 100 rupees for biscuits”
-                </button>
-                <button type="button" class="voice-chip" data-phrase="pay 10 for biscut and 30 for milk">
-                  “pay 10 for biscut and 30 for milk”
-                </button>
-              </div>
-            </div>
-
-            <!-- Bottom Pay Button (Demo Only) -->
-            <div class="gpay-bottom-bar">
-              <button type="submit" id="pay-submit-btn" class="gpay-pay-btn">
-                Pay (Demo)
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                  <path d="m12 4-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                </svg>
               </button>
             </div>
           </form>
@@ -185,7 +230,7 @@
     </div>
   </div>
 
-  <!-- Minimal Native Modal: Demo Receipt -->
+  <!-- Dark Native Modal: Demo Receipt -->
   <dialog id="receipt-dialog" class="demo-dialog" aria-labelledby="receipt-title" closedby="any">
     <div class="dialog-inner">
       <div class="receipt-check" aria-hidden="true">
@@ -197,7 +242,7 @@
       <p class="dialog-subtitle">Prototype only — no real payment was made.</p>
       <dl class="receipt-summary">
         <div class="receipt-row">
-          <dt>To</dt>
+          <dt>Paying</dt>
           <dd id="receipt-merchant">—</dd>
         </div>
         <div class="receipt-row">
@@ -212,6 +257,19 @@
       <form method="dialog" class="dialog-actions">
         <button value="edit" class="btn-secondary" autofocus>Edit</button>
         <button value="rescan" class="btn-primary">Scan Again</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Dark Native Modal: Prototype Info -->
+  <dialog id="about-dialog" class="demo-dialog" aria-labelledby="about-title" closedby="any">
+    <div class="dialog-inner">
+      <h1 id="about-title">Prototype Demo</h1>
+      <p class="dialog-subtitle">
+        UI prototype for demonstration only. No real Google Pay, UPI, or payment transaction occurs.
+      </p>
+      <form method="dialog" class="dialog-actions">
+        <button value="close" class="btn-primary" autofocus>Close</button>
       </form>
     </div>
   </dialog>

@@ -1,20 +1,19 @@
 /* ==========================================================================
-   Scan & Voice Pay — Clean Google Pay-Inspired Prototype
+   Scan & Voice Pay — Google Pay Dark UI Prototype
    ========================================================================== */
 
 :root {
-  --bg-desktop: #e9eef6;
-  --surface: #ffffff;
-  --surface-pill: #f1f3f4;
-  --text-primary: #1f1f1f;
-  --text-secondary: #5f6368;
-  --brand-blue: #1a73e8;
-  --brand-blue-hover: #155fc2;
-  --brand-blue-soft: #e8f0fe;
-  --brand-green: #188038;
-  --brand-green-soft: #e6f4ea;
-  --brand-red: #d93025;
-  --brand-red-soft: #fce8e6;
+  --bg-desktop: #0a0a0c;
+  --gpay-dark: #131316;
+  --gpay-surface: #28292e;
+  --gpay-surface-hover: #33353b;
+  --gpay-text: #e3e3e3;
+  --gpay-text-muted: #b0b3b8;
+  --gpay-blue: #a8c7fa;
+  --gpay-blue-ink: #062e6f;
+  --gpay-blue-soft: rgba(168, 199, 250, 0.16);
+  --gpay-red: #f2b8b5;
+  --gpay-green: #81c995;
 }
 
 *,
@@ -29,7 +28,7 @@ body {
   padding: 0;
   min-height: 100%;
   font-family: "Google Sans", "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
-  color: var(--text-primary);
+  color: var(--gpay-text);
   background: var(--bg-desktop);
   -webkit-font-smoothing: antialiased;
 }
@@ -47,12 +46,12 @@ body {
 }
 
 :where(button, input, [tabindex]):focus-visible {
-  outline: 3px solid var(--brand-blue);
+  outline: 2.5px solid var(--gpay-blue);
   outline-offset: 2px;
 }
 
 /* ==========================================================================
-   View Transitions (Directional Navigation)
+   Directional View Transitions
    ========================================================================== */
 
 @keyframes slide-to-left {
@@ -69,7 +68,7 @@ body {
 }
 
 ::view-transition-group(root) {
-  animation: 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html:active-view-transition-type(forward)::view-transition-old(root) {
@@ -92,7 +91,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 /* ==========================================================================
-   Phone Frame
+   Phone Container
    ========================================================================== */
 
 .device-stage {
@@ -105,7 +104,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .phone-frame {
   width: 100%;
   height: 100dvh;
-  background: var(--surface);
+  background: var(--gpay-dark);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -117,10 +116,11 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
     padding: 20px;
   }
   .phone-frame {
-    max-width: 412px;
-    height: min(840px, 92dvh);
+    max-width: 400px;
+    height: min(844px, 92dvh);
     border-radius: 28px;
-    box-shadow: 0 24px 60px rgba(15, 25, 45, 0.22);
+    border: 1px solid #2b2c33;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -137,12 +137,35 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   display: none;
 }
 
+/* Shared Top Icon Buttons */
+.icon-btn-light {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #f1f3f4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-btn-light:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.icon-btn-light[aria-pressed="true"] {
+  background: #ffffff;
+  color: #131316;
+}
+
 /* ==========================================================================
-   PAGE 1: LIVE CAMERA QR SCANNER (Google Pay style)
+   PAGE 1: QR SCANNER (Matches Reference Screenshot)
    ========================================================================== */
 
 .screen--scanner {
-  background: #0d1117;
+  background: #3d3e47;
   color: #ffffff;
   overflow: hidden;
 }
@@ -163,140 +186,89 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: env(safe-area-inset-top, 14px) 16px env(safe-area-inset-bottom, 22px);
 }
 
 .scanner-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 8px;
-  min-height: 48px;
+  padding: calc(env(safe-area-inset-top, 10px) + 6px) 10px 8px;
 }
 
-.demo-chip-dark {
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(8px);
-  color: #f8f9fa;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.circle-icon-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(0, 0, 0, 0.5);
-  color: #ffffff;
-  display: inline-flex;
+.scanner-top-right {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  gap: 2px;
 }
 
-.circle-icon-btn[hidden] {
-  display: none;
-}
-
-.circle-icon-btn[aria-pressed="true"] {
-  background: #ffffff;
-  color: #1f1f1f;
-}
-
-.viewfinder-center {
+.scanner-middle {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  justify-content: flex-start;
+  padding-top: 28px;
+  gap: 22px;
 }
 
-/* Clear cutout scan box with outer vignette */
 .scan-box {
   position: relative;
-  width: 244px;
-  height: 244px;
-  border-radius: 26px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
-  overflow: visible;
+  width: 248px;
+  height: 248px;
+  border-radius: 20px;
+  box-shadow: 0 0 0 9999px rgba(48, 49, 57, 0.72);
 }
 
 .corner {
   position: absolute;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-style: solid;
   border-width: 0;
   pointer-events: none;
 }
 
 .corner--tl {
-  top: -2px;
-  left: -2px;
+  top: -7px;
+  left: -7px;
   border-top-width: 5px;
   border-left-width: 5px;
-  border-color: #ea4335;
+  border-color: #f26b6b;
   border-top-left-radius: 24px;
 }
 
 .corner--tr {
-  top: -2px;
-  right: -2px;
+  top: -7px;
+  right: -7px;
   border-top-width: 5px;
   border-right-width: 5px;
-  border-color: #4285f4;
+  border-color: #fbbc04;
   border-top-right-radius: 24px;
 }
 
 .corner--bl {
-  bottom: -2px;
-  left: -2px;
+  bottom: -7px;
+  left: -7px;
   border-bottom-width: 5px;
   border-left-width: 5px;
-  border-color: #fbbc05;
+  border-color: #4285f4;
   border-bottom-left-radius: 24px;
 }
 
 .corner--br {
-  bottom: -2px;
-  right: -2px;
+  bottom: -7px;
+  right: -7px;
   border-bottom-width: 5px;
   border-right-width: 5px;
   border-color: #34a853;
   border-bottom-right-radius: 24px;
 }
 
-.scan-laser {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  top: 22px;
-  height: 2.5px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #8ab4f8, #ffffff, #8ab4f8, transparent);
-  box-shadow: 0 0 10px rgba(138, 180, 248, 0.9);
-  opacity: 0.9;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .scan-laser {
-    animation: laser-sweep 2.1s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes laser-sweep {
-  from { transform: translateY(0); }
-  to { transform: translateY(196px); }
-}
-
 .scan-lock-overlay {
   position: absolute;
   inset: 0;
-  border-radius: 24px;
-  background: rgba(24, 128, 56, 0.9);
+  border-radius: 20px;
+  background: rgba(24, 128, 56, 0.88);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -310,90 +282,137 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   opacity: 1;
 }
 
-.scanner-status {
+/* White "Upload from gallery" pill directly beneath scan box */
+.gallery-pill-btn {
   position: relative;
   z-index: 2;
-  margin: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.52);
-  font-size: 0.88rem;
-  font-weight: 500;
-  text-align: center;
-  color: #f8f9fa;
-}
-
-.scanner-footer {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  padding-bottom: 10px;
-}
-
-.pill-btn-dark {
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
   padding: 0 18px;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(20, 24, 31, 0.72);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
+  background: #ffffff;
+  color: #1f1f1f;
   font: inherit;
   font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.gallery-pill-btn:hover {
+  background: #f1f3f4;
+}
+
+.scanner-status-pill {
+  position: relative;
+  z-index: 2;
+  margin: -6px 0 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(19, 19, 22, 0.78);
+  color: #e3e3e3;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.scanner-status-pill[hidden] {
+  display: none;
+}
+
+.retry-cam-pill {
+  position: relative;
+  z-index: 2;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(19, 19, 22, 0.82);
+  color: #a8c7fa;
+  font: inherit;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.pill-btn-dark[hidden] {
+.retry-cam-pill[hidden] {
   display: none;
 }
 
-.pill-btn-dark:hover {
-  background: rgba(35, 42, 54, 0.9);
+/* Bottom Dark Rounded Sheet */
+.scanner-bottom-sheet {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  border: 0;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  background: #2b2c32;
+  color: #e3e3e3;
+  padding: 10px 16px calc(env(safe-area-inset-bottom, 12px) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.scanner-bottom-sheet:hover {
+  background: #32343b;
+}
+
+.sheet-drag-bar {
+  width: 34px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: #8e9199;
+  margin-bottom: 4px;
+}
+
+.sheet-title {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: #f1f3f4;
+}
+
+.sheet-sub {
+  font-size: 0.76rem;
+  color: #b0b3b8;
 }
 
 /* ==========================================================================
-   PAGE 2: GOOGLE PAY INPUT SCREEN + EXTRA MIC
+   PAGE 2: GOOGLE PAY DARK INPUT SCREEN + EXTRA MIC
    ========================================================================== */
 
 .screen--payment {
-  background: var(--surface);
-  padding: env(safe-area-inset-top, 10px) 16px env(safe-area-inset-bottom, 18px);
+  background: var(--gpay-dark);
+  color: var(--gpay-text);
+  padding: calc(env(safe-area-inset-top, 10px) + 4px) 12px calc(env(safe-area-inset-bottom, 14px) + 10px);
 }
 
 .payment-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
+  min-height: 46px;
 }
 
-.icon-back-btn {
-  width: 44px;
-  height: 44px;
-  margin-left: -8px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-primary);
-  display: inline-flex;
+.payment-top-right {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  gap: 2px;
 }
 
-.icon-back-btn:hover {
-  background: var(--surface-pill);
-}
-
-.demo-chip-light {
-  padding: 5px 11px;
+.demo-tag-dark {
+  margin-right: 4px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: #fef7e0;
-  color: #7c5800;
-  font-size: 0.74rem;
+  background: #28292e;
+  color: #b0b3b8;
+  font-size: 0.7rem;
   font-weight: 600;
 }
 
@@ -401,15 +420,23 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: space-between;
-  padding: 12px 4px 4px;
   min-height: 0;
-  overflow-y: auto;
+  padding-top: 12px;
 }
 
-/* Merchant Identity */
-.gpay-merchant {
+.gpay-center-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+
+/* Centered Payee Block */
+.gpay-payee {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -417,75 +444,91 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   gap: 4px;
 }
 
-.merchant-avatar {
-  width: 54px;
-  height: 54px;
+.payee-avatar {
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: var(--brand-blue);
+  background: linear-gradient(135deg, #4b7bec 0%, #2659c6 100%);
   color: #ffffff;
   font-size: 1.15rem;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
-.merchant-title {
+.paying-label {
   margin: 0;
-  font-size: 1.12rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 0.85rem;
+  color: var(--gpay-text-muted);
 }
 
-.merchant-handle {
+.payee-name-row {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.verified-shield {
+  color: var(--gpay-blue);
+  flex-shrink: 0;
+}
+
+.payee-subtext {
   margin: 0;
   font-size: 0.84rem;
-  color: var(--text-secondary);
+  color: var(--gpay-text-muted);
 }
 
-/* Centered Large Amount Input */
-.gpay-amount-block {
+/* Centered Big Amount */
+.gpay-amount-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin: 8px 0 2px;
+  gap: 4px;
+  margin-top: 6px;
 }
 
 .gpay-amount-row {
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  gap: 4px;
-  padding: 4px 12px;
-  border-radius: 16px;
+  gap: 6px;
+  padding: 2px 12px;
+  border-radius: 14px;
   transition: background-color 0.25s ease;
 }
 
 .gpay-amount-row.is-autofilled {
-  background: var(--brand-blue-soft);
+  background: var(--gpay-blue-soft);
 }
 
 .gpay-currency {
-  font-size: 2.1rem;
+  font-size: 1.55rem;
   font-weight: 500;
-  color: var(--text-primary);
+  color: #e3e3e3;
 }
 
 .gpay-amount-input {
-  width: 4.5ch;
-  min-width: 2.4ch;
+  width: 2.2ch;
+  min-width: 1.8ch;
   max-width: 9ch;
   border: 0;
   background: transparent;
-  color: var(--text-primary);
+  color: #ffffff;
   font: inherit;
-  font-size: 3.1rem;
-  font-weight: 500;
+  font-size: 3.15rem;
+  font-weight: 400;
   text-align: center;
   padding: 0;
-  caret-color: var(--brand-blue);
+  caret-color: var(--gpay-blue);
 }
 
 .gpay-amount-input:focus {
@@ -493,65 +536,67 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 .gpay-amount-input::placeholder {
-  color: #9aa0a6;
+  color: #e3e3e3;
+  opacity: 0.92;
 }
 
 .error-msg {
   display: none;
-  color: var(--brand-red);
-  font-size: 0.8rem;
+  color: var(--gpay-red);
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
-.gpay-amount-block:has(input:is(:user-invalid, .user-invalid-fallback)) .error-msg {
+.gpay-amount-wrap:has(input:is(:user-invalid, .user-invalid-fallback)) .error-msg {
   display: block;
 }
 
-/* Pill-shaped "Add a note" Input */
-.gpay-note-block {
-  width: 100%;
+/* Compact Dark "Add note" Pill (Matches Reference) */
+.gpay-note-wrap {
   display: flex;
   justify-content: center;
-  margin: 4px 0 8px;
+  width: 100%;
 }
 
 .gpay-note-input {
-  width: min(100%, 280px);
-  min-height: 44px;
-  padding: 10px 18px;
+  width: auto;
+  min-width: 112px;
+  max-width: 290px;
+  min-height: 40px;
+  padding: 8px 18px;
   border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--surface-pill);
-  color: var(--text-primary);
+  border-radius: 10px;
+  background: var(--gpay-surface);
+  color: #ffffff;
   font: inherit;
-  font-size: max(1rem, 0.95rem);
+  font-size: max(1rem, 0.88rem);
   text-align: center;
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
-.gpay-note-input.is-autofilled {
-  background: var(--brand-blue-soft);
-  border-color: #a8c7fa;
-}
-
 .gpay-note-input::placeholder {
-  color: var(--text-secondary);
+  color: #c4c7c5;
 }
 
-/* Extra Prominent Mic Block */
-.gpay-voice-block {
+.gpay-note-input.is-autofilled {
+  background: #223047;
+  border-color: var(--gpay-blue);
+}
+
+/* Extra Prominent Mic Section */
+.gpay-voice-area {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin: 6px 0;
+  margin-top: 10px;
   width: 100%;
 }
 
 .mic-pulse-wrap {
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: 78px;
+  height: 78px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -561,7 +606,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgba(26, 115, 232, 0.35);
+  border: 2px solid rgba(168, 199, 250, 0.45);
   opacity: 0;
   pointer-events: none;
 }
@@ -587,22 +632,22 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .gpay-mic-btn {
   position: relative;
   z-index: 2;
-  width: 64px;
-  height: 64px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   border: 0;
-  background: var(--brand-blue);
-  color: #ffffff;
+  background: var(--gpay-blue);
+  color: var(--gpay-blue-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(26, 115, 232, 0.32);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
 .gpay-mic-btn:hover {
-  background: var(--brand-blue-hover);
+  background: #bdd6fc;
 }
 
 .gpay-mic-btn:active {
@@ -610,15 +655,15 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 .gpay-mic-btn[aria-pressed="true"] {
-  background: var(--brand-red);
-  box-shadow: 0 8px 20px rgba(217, 48, 37, 0.34);
+  background: #f2b8b5;
+  color: #601410;
 }
 
 .listening-waves {
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 18px;
+  height: 16px;
 }
 
 .listening-waves[hidden] {
@@ -627,9 +672,9 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 
 .listening-waves span {
   width: 4px;
-  height: 12px;
+  height: 11px;
   border-radius: 4px;
-  background: var(--brand-blue);
+  background: var(--gpay-blue);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -647,23 +692,22 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   to { transform: scaleY(1.4); }
 }
 
-.mic-hint {
+.mic-status {
   margin: 0;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
+  font-size: 0.8rem;
+  color: var(--gpay-text-muted);
   text-align: center;
 }
 
 .transcript-pill {
   margin: 0;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--brand-blue-soft);
-  color: #174ea6;
-  font-size: 0.82rem;
+  background: #202837;
+  color: var(--gpay-blue);
+  font-size: 0.8rem;
   font-style: italic;
   text-align: center;
-  max-width: 100%;
 }
 
 .transcript-pill[hidden] {
@@ -679,47 +723,55 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 .voice-chip {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 32px;
+  padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid #d2e3fc;
-  background: #f8faff;
-  color: #174ea6;
+  border: 1px solid #353740;
+  background: #1d1e24;
+  color: #c4c7c5;
   font: inherit;
-  font-size: 0.74rem;
-  font-weight: 500;
+  font-size: 0.72rem;
   cursor: pointer;
 }
 
 .voice-chip:hover {
-  background: var(--brand-blue-soft);
+  background: #282a33;
+  color: var(--gpay-blue);
+  border-color: #4b556b;
 }
 
-/* Bottom Pay Bar */
-.gpay-bottom-bar {
-  width: 100%;
-  padding-top: 10px;
+/* Bottom-Right Rounded Square Periwinkle Arrow Button (Matches Reference) */
+.gpay-bottom-action {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 6px 4px;
 }
 
-.gpay-pay-btn {
-  width: 100%;
-  min-height: 50px;
+.gpay-next-btn {
+  width: 56px;
+  height: 48px;
   border: 0;
-  border-radius: 999px;
-  background: var(--brand-blue);
-  color: #ffffff;
-  font: inherit;
-  font-size: 0.98rem;
-  font-weight: 600;
+  border-radius: 14px;
+  background: var(--gpay-blue);
+  color: var(--gpay-blue-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.gpay-pay-btn:hover {
-  background: var(--brand-blue-hover);
+.gpay-next-btn:hover {
+  background: #bdd6fc;
+}
+
+.gpay-next-btn:active {
+  transform: scale(0.95);
 }
 
 /* ==========================================================================
-   Native Modal Dialog (<dialog>)
+   Dark Native Modal Dialogs (<dialog>)
    ========================================================================== */
 
 dialog:modal {
@@ -727,19 +779,19 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(0, 0, 0, 0.66);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 .demo-dialog {
-  width: min(90vw, 350px);
-  border: 0;
+  width: min(90vw, 340px);
+  border: 1px solid #32343d;
   border-radius: 24px;
   padding: 0;
-  background: #ffffff;
-  color: var(--text-primary);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+  background: #1e1f24;
+  color: var(--gpay-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 .dialog-inner {
@@ -750,11 +802,11 @@ dialog::backdrop {
 }
 
 .receipt-check {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  background: var(--brand-green-soft);
-  color: var(--brand-green);
+  background: rgba(129, 201, 149, 0.16);
+  color: var(--gpay-green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -763,22 +815,23 @@ dialog::backdrop {
 
 .demo-dialog h1 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   text-align: center;
 }
 
 .dialog-subtitle {
   margin: 0;
   font-size: 0.84rem;
-  color: var(--text-secondary);
+  color: var(--gpay-text-muted);
   text-align: center;
+  line-height: 1.45;
 }
 
 .receipt-summary {
   margin: 4px 0;
   padding: 12px 14px;
   border-radius: 14px;
-  background: #f8f9fa;
+  background: #28292e;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -792,13 +845,14 @@ dialog::backdrop {
 }
 
 .receipt-row dt {
-  color: var(--text-secondary);
+  color: var(--gpay-text-muted);
 }
 
 .receipt-row dd {
   margin: 0;
   font-weight: 600;
   text-align: right;
+  color: #ffffff;
 }
 
 .dialog-actions {
@@ -808,22 +862,22 @@ dialog::backdrop {
 
 .dialog-actions button {
   flex: 1;
-  min-height: 46px;
+  min-height: 44px;
   border-radius: 999px;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btn-primary {
   border: 0;
-  background: var(--brand-blue);
-  color: #ffffff;
+  background: var(--gpay-blue);
+  color: var(--gpay-blue-ink);
 }
 
 .btn-secondary {
-  border: 1px solid #dadce0;
-  background: #ffffff;
-  color: var(--text-primary);
+  border: 1px solid #3c3e47;
+  background: #28292e;
+  color: var(--gpay-text);
 }
