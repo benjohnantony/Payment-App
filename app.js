@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=5';
+import { parseVoicePaymentText } from './parser.js?v=6';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -66,6 +66,7 @@ const paySubmitBtn = document.getElementById('pay-submit-btn');
 
 const micTileWrap = document.getElementById('mic-tile-wrap');
 const micBtn = document.getElementById('mic-btn');
+const smartMicLabel = document.querySelector('.smart-mic-label');
 const keypadEl = document.getElementById('gpay-keypad');
 
 const receiptDialog = document.getElementById('receipt-dialog');
@@ -614,6 +615,9 @@ function setListeningVisual(active) {
   state.isListening = active;
   micBtn.setAttribute('aria-pressed', String(active));
   micTileWrap.classList.toggle('is-listening', active);
+  if (smartMicLabel) {
+    smartMicLabel.textContent = active ? 'Listening…' : 'Smart Mic';
+  }
 }
 
 function setSubjectLiveBlueText(text) {

@@ -621,15 +621,15 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 /* ==========================================================================
-   Right-Aligned Stacked Mic + Arrow Tiles (Exact Same Style)
+   Bottom Row: Smart Mic Pill (left) + Arrow Tile (right)
    ========================================================================== */
 
-.gpay-right-actions {
+.gpay-bottom-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 6px 14px 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px 14px;
 }
 
 .mic-tile-wrap {
@@ -640,8 +640,8 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .mic-tile-ring {
   position: absolute;
   inset: -4px;
-  border-radius: 17px;
-  border: 2px solid rgba(242, 184, 181, 0.75);
+  border-radius: 999px;
+  border: 2px solid rgba(242, 184, 181, 0.78);
   opacity: 0;
   pointer-events: none;
 }
@@ -657,8 +657,62 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 @keyframes tile-pulse {
-  from { transform: scale(0.96); opacity: 0.9; }
-  to { transform: scale(1.16); opacity: 0; }
+  from { transform: scale(0.97); opacity: 0.9; }
+  to { transform: scale(1.1); opacity: 0; }
+}
+
+.smart-mic-pill {
+  position: relative;
+  z-index: 1;
+  height: 48px;
+  padding: 0 18px 0 15px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#1b2232, #1b2232) padding-box,
+    linear-gradient(125deg, #4285f4, #a8c7fa, #34a853, #fbbc04, #ea4335) border-box;
+  color: #e8f0fe;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(66, 133, 244, 0.28);
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+
+.smart-mic-pill:hover {
+  box-shadow: 0 6px 20px rgba(168, 199, 250, 0.36);
+}
+
+.smart-mic-pill:active {
+  transform: scale(0.96);
+}
+
+.smart-mic-icon {
+  color: #a8c7fa;
+  flex-shrink: 0;
+}
+
+.smart-sparkle-icon {
+  color: #fbbc04;
+  flex-shrink: 0;
+}
+
+.smart-mic-pill[aria-pressed="true"] {
+  background:
+    linear-gradient(#3b1d20, #3b1d20) padding-box,
+    linear-gradient(125deg, #f2b8b5, #ea4335, #fbbc04) border-box;
+  color: #fce8e6;
+  box-shadow: 0 4px 18px rgba(242, 184, 181, 0.34);
+}
+
+.smart-mic-pill[aria-pressed="true"] .smart-mic-icon,
+.smart-mic-pill[aria-pressed="true"] .smart-sparkle-icon {
+  color: #f2b8b5;
 }
 
 .gpay-action-tile {
@@ -674,6 +728,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
   transition: transform 0.12s ease, background-color 0.15s ease;
 }
@@ -686,33 +741,28 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   transform: scale(0.95);
 }
 
-.gpay-mic-tile[aria-pressed="true"] {
-  background: var(--gpay-red);
-  color: #601410;
-}
-
 /* ==========================================================================
-   Clean 4x4 Numeric Keypad (No toolbar, card, suggestion, key, or map icons)
+   Clean 4x4 Numeric Keypad (Default native Gboard height)
    ========================================================================== */
 
 .gpay-keypad {
   background: var(--keypad-bg);
-  padding: 10px 8px calc(env(safe-area-inset-bottom, 10px) + 10px);
+  padding: 12px 8px calc(env(safe-area-inset-bottom, 12px) + 14px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
+  gap: 9px 7px;
   user-select: none;
   touch-action: manipulation;
 }
 
 .kp-key {
-  height: 48px;
+  height: 56px;
   border: 0;
   border-radius: 999px;
   background: var(--keypad-key);
   color: #f1f3f4;
   font: inherit;
-  font-size: 1.38rem;
+  font-size: 1.48rem;
   font-weight: 400;
   display: flex;
   align-items: center;
@@ -729,7 +779,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 .kp-key--accent {
   background: var(--keypad-accent);
   color: #f1f3f4;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 
 .kp-key--accent:active {
