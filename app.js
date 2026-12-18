@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=7';
+import { parseVoicePaymentText } from './parser.js?v=8';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
