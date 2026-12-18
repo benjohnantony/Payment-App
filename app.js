@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=4';
+import { parseVoicePaymentText } from './parser.js?v=5';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -59,17 +59,14 @@ const merchantNameDisplay = document.getElementById('merchant-name-display');
 const merchantHandleDisplay = document.getElementById('merchant-handle-display');
 
 const paymentForm = document.getElementById('payment-form');
+const amountRow = document.getElementById('amount-row');
 const amountInput = document.getElementById('amount-input');
-const amountRow = amountInput.closest('.gpay-amount-row');
 const descriptionInput = document.getElementById('description-input');
 const paySubmitBtn = document.getElementById('pay-submit-btn');
 
-const micPulseWrap = document.getElementById('mic-pulse-wrap');
+const micTileWrap = document.getElementById('mic-tile-wrap');
 const micBtn = document.getElementById('mic-btn');
-const listeningWaves = document.getElementById('listening-waves');
-const micStatusText = document.getElementById('mic-status-text');
-const transcriptPill = document.getElementById('transcript-pill');
-const demoVoiceChips = document.querySelectorAll('.voice-chip');
+const keypadEl = document.getElementById('gpay-keypad');
 
 const receiptDialog = document.getElementById('receipt-dialog');
 const receiptMerchant = document.getElementById('receipt-merchant');
@@ -102,6 +99,11 @@ function setScannerStatus(message) {
    Navigation (Directional View Transitions with Fallback)
    ========================================================================== */
 
+function selectPriceField() {
+  amountRow.classList.add('is-selected');
+  amountInput.focus({ preventScroll: true });
+}
+
 function navigateToScreen(targetScreen, direction) {
   if (state.currentScreen === targetScreen) return;
 
@@ -113,7 +115,7 @@ function navigateToScreen(targetScreen, direction) {
 
     if (showPayment) {
       stopScannerCamera();
-      paymentHeading.focus({ preventScroll: true });
+      selectPriceField();
     } else {
       stopAllListening();
       scannerHeading.focus({ preventScroll: true });
@@ -127,10 +129,13 @@ function navigateToScreen(targetScreen, direction) {
   }
 
   try {
-    document.startViewTransition({
+    const vt = document.startViewTransition({
       update: updateDOM,
       types: [direction],
     });
+    vt.finished.then(() => {
+      if (state.currentScreen === 'payment') selectPriceField();
+    }).catch(() => {});
   } catch {
     document.startViewTransition(updateDOM);
   }
@@ -429,15 +434,15 @@ backToScannerBtn.addEventListener('click', () => {
 paymentMenuBtn.addEventListener('click', () => {
   amountInput.value = '';
   descriptionInput.value = '';
-  transcriptPill.hidden = true;
+  descriptionInput.classList.remove('is-listening-text', 'is-autofilled');
   resizeAmountInput();
   resizeNoteInput();
   updatePayButtonLabel();
-  micStatusText.textContent = 'Tap mic to speak';
+  selectPriceField();
 });
 
 /* ==========================================================================
-   Page 2: Google Pay Dark Input Layout + Validation
+   Page 2: Amount Input, Clean 4x4 Keypad & Validation
    ========================================================================== */
 
 const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
@@ -492,7 +497,7 @@ function syncFieldAria(el) {
 
 function resizeAmountInput() {
   const len = amountInput.value.length;
-  amountInput.style.width = `${Math.max(1.8, len + 0.5)}ch`;
+  amountInput.style.width = `${Math.max(1.5, len + 0.35)}ch`;
 }
 
 function resizeNoteInput() {
@@ -500,7 +505,7 @@ function resizeNoteInput() {
   if (len === 0) {
     descriptionInput.style.width = '112px';
   } else {
-    descriptionInput.style.width = `min(290px, ${Math.max(12, len + 5)}ch)`;
+    descriptionInput.style.width = `min(320px, ${Math.max(12, len + 4)}ch)`;
   }
 }
 
@@ -515,15 +520,71 @@ function updatePayButtonLabel() {
   );
 }
 
-amountInput.setAttribute('aria-invalid', 'false');
-
-amountInput.addEventListener('input', () => {
+function commitAmountChange() {
   const st = dirtyControls.get(amountInput) || { hasInteracted: false, hasBlurred: false };
   st.hasInteracted = true;
   dirtyControls.set(amountInput, st);
   resizeAmountInput();
   syncFieldAria(amountInput);
   updatePayButtonLabel();
+}
+
+function handleKeypadPress(key) {
+  selectPriceField();
+  let val = amountInput.value;
+
+  if (/^\d$/.test(key)) {
+    const [, decPart] = val.split('.');
+    if (decPart !== undefined && decPart.length >= 2) return;
+    if (val === '0') {
+      amountInput.value = key;
+    } else if (val.length < 9) {
+      amountInput.value = val + key;
+    }
+    commitAmountChange();
+    return;
+  }
+
+  if (key === '.') {
+    if (val.includes('.')) return;
+    amountInput.value = val === '' ? '0.' : `${val}.`;
+    commitAmountChange();
+    return;
+  }
+
+  if (key === 'backspace') {
+    if (val.length > 0) {
+      amountInput.value = val.slice(0, -1);
+      commitAmountChange();
+    }
+    return;
+  }
+
+  if (key === 'done') {
+    paySubmitBtn.click();
+  }
+}
+
+keypadEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.kp-key');
+  if (!btn) return;
+  handleKeypadPress(btn.dataset.key);
+});
+
+amountRow.addEventListener('click', () => {
+  selectPriceField();
+});
+
+amountInput.setAttribute('aria-invalid', 'false');
+
+amountInput.addEventListener('focus', () => {
+  amountRow.classList.add('is-selected');
+});
+
+amountInput.addEventListener('input', () => {
+  // Sanitize if user types via physical keyboard on desktop
+  amountInput.value = amountInput.value.replace(/[^0-9.]/g, '');
+  commitAmountChange();
 });
 
 amountInput.addEventListener('blur', () => {
@@ -533,10 +594,14 @@ amountInput.addEventListener('blur', () => {
   syncFieldAria(amountInput);
 });
 
+descriptionInput.addEventListener('focus', () => {
+  amountRow.classList.remove('is-selected');
+});
+
 descriptionInput.addEventListener('input', resizeNoteInput);
 
 /* ==========================================================================
-   Page 2: Extra Mic Button (Web Speech API + Simulated Listening Fallback)
+   Page 2: Mic Tile Above Arrow -> Blue Spoken Text in Subject Field -> Curate
    ========================================================================== */
 
 function clearSimTimers() {
@@ -545,14 +610,17 @@ function clearSimTimers() {
   }
 }
 
-function setListeningVisual(active, statusMessage) {
+function setListeningVisual(active) {
   state.isListening = active;
   micBtn.setAttribute('aria-pressed', String(active));
-  micPulseWrap.classList.toggle('is-listening', active);
-  listeningWaves.hidden = !active;
-  if (statusMessage) {
-    micStatusText.textContent = statusMessage;
-  }
+  micTileWrap.classList.toggle('is-listening', active);
+}
+
+function setSubjectLiveBlueText(text) {
+  descriptionInput.classList.remove('is-autofilled');
+  descriptionInput.classList.add('is-listening-text');
+  descriptionInput.value = text;
+  resizeNoteInput();
 }
 
 function stopAllListening() {
@@ -565,7 +633,8 @@ function stopAllListening() {
     }
     state.recognition = null;
   }
-  setListeningVisual(false, 'Tap mic to speak');
+  descriptionInput.classList.remove('is-listening-text');
+  setListeningVisual(false);
 }
 
 function flashAutofilledFields() {
@@ -574,14 +643,13 @@ function flashAutofilledFields() {
   const id = window.setTimeout(() => {
     amountRow.classList.remove('is-autofilled');
     descriptionInput.classList.remove('is-autofilled');
-  }, 950);
+  }, 900);
   state.simTimerIds.push(id);
 }
 
-function applyParsedVoiceResult(rawPhrase) {
+function curateFromVoicePhrase(rawPhrase) {
+  descriptionInput.classList.remove('is-listening-text');
   const parsed = parseVoicePaymentText(rawPhrase);
-  transcriptPill.hidden = false;
-  transcriptPill.textContent = `“${rawPhrase}”`;
 
   if (parsed.formattedAmount) {
     amountInput.value = parsed.formattedAmount;
@@ -592,21 +660,23 @@ function applyParsedVoiceResult(rawPhrase) {
     dirtyControls.set(amountInput, st);
     syncFieldAria(amountInput);
     updatePayButtonLabel();
+    selectPriceField();
   }
 
   if (parsed.description) {
     descriptionInput.value = parsed.description;
-    resizeNoteInput();
+  } else if (!parsed.formattedAmount) {
+    descriptionInput.value = rawPhrase;
+  } else {
+    descriptionInput.value = '';
   }
+  resizeNoteInput();
 
   if (parsed.formattedAmount) {
     flashAutofilledFields();
-    micStatusText.textContent = 'Auto-filled from voice';
     announce(
       `Auto-filled ${parsed.formattedAmount} rupees ${parsed.description ? `for ${parsed.description}` : ''}`
     );
-  } else {
-    micStatusText.textContent = 'Could not detect amount — try again';
   }
 }
 
@@ -615,24 +685,23 @@ function runSimulatedListening(phrase) {
   const targetPhrase =
     phrase || DEMO_PHRASES[state.demoCycleIndex++ % DEMO_PHRASES.length];
 
-  setListeningVisual(true, 'Listening (simulated)…');
-  transcriptPill.hidden = false;
-  transcriptPill.textContent = '…';
+  setListeningVisual(true);
+  setSubjectLiveBlueText('Listening…');
 
   const words = targetPhrase.split(/\s+/);
-  const stepMs = prefersReducedMotion() ? 45 : 150;
+  const stepMs = prefersReducedMotion() ? 45 : 140;
 
   words.forEach((_, idx) => {
     const id = window.setTimeout(() => {
-      transcriptPill.textContent = `“${words.slice(0, idx + 1).join(' ')}”`;
+      setSubjectLiveBlueText(words.slice(0, idx + 1).join(' '));
     }, stepMs * (idx + 1));
     state.simTimerIds.push(id);
   });
 
   const doneId = window.setTimeout(() => {
     setListeningVisual(false);
-    applyParsedVoiceResult(targetPhrase);
-  }, stepMs * (words.length + 1) + 120);
+    curateFromVoicePhrase(targetPhrase);
+  }, stepMs * (words.length + 1) + 220);
   state.simTimerIds.push(doneId);
 }
 
@@ -651,9 +720,8 @@ function startLiveSpeechRecognition() {
 
   let finalTranscript = '';
 
-  setListeningVisual(true, 'Listening… speak now');
-  transcriptPill.hidden = false;
-  transcriptPill.textContent = 'Listening…';
+  setListeningVisual(true);
+  setSubjectLiveBlueText('Listening…');
 
   recognition.onresult = (event) => {
     let interim = '';
@@ -663,7 +731,7 @@ function startLiveSpeechRecognition() {
       else interim += res[0].transcript;
     }
     const text = (finalTranscript || interim).trim();
-    if (text) transcriptPill.textContent = `“${text}”`;
+    if (text) setSubjectLiveBlueText(text);
   };
 
   recognition.onerror = () => {
@@ -676,7 +744,7 @@ function startLiveSpeechRecognition() {
     if (!state.isListening) return;
     setListeningVisual(false);
     const spoken = finalTranscript.trim();
-    if (spoken) applyParsedVoiceResult(spoken);
+    if (spoken) curateFromVoicePhrase(spoken);
     else runSimulatedListening();
   };
 
@@ -696,13 +764,6 @@ micBtn.addEventListener('click', () => {
   else runSimulatedListening();
 });
 
-demoVoiceChips.forEach((chip) => {
-  chip.addEventListener('click', () => {
-    const phrase = chip.dataset.phrase;
-    if (phrase) runSimulatedListening(phrase);
-  });
-});
-
 /* ==========================================================================
    Submit & Native Modal Receipt
    ========================================================================== */
@@ -717,7 +778,7 @@ paymentForm.addEventListener('submit', (e) => {
     st.hasBlurred = true;
     dirtyControls.set(amountInput, st);
     syncFieldAria(amountInput);
-    amountInput.focus();
+    selectPriceField();
     return;
   }
 
@@ -733,11 +794,13 @@ receiptDialog.addEventListener('close', () => {
   if (action === 'rescan') {
     amountInput.value = '';
     descriptionInput.value = '';
-    transcriptPill.hidden = true;
+    descriptionInput.classList.remove('is-listening-text', 'is-autofilled');
     resizeAmountInput();
     resizeNoteInput();
     updatePayButtonLabel();
     navigateToScreen('scanner', 'backward');
+  } else {
+    selectPriceField();
   }
 });
 
