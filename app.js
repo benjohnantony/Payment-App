@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=10';
+import { parseVoicePaymentText } from './parser.js?v=11';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -503,9 +503,9 @@ function resizeAmountInput() {
 function resizeNoteInput() {
   const len = descriptionInput.value.length;
   if (len === 0) {
-    descriptionInput.style.width = '112px';
+    descriptionInput.style.width = '96px';
   } else {
-    descriptionInput.style.width = `min(320px, ${Math.max(12, len + 4)}ch)`;
+    descriptionInput.style.width = `min(300px, ${Math.max(10, len + 3)}ch)`;
   }
 }
 
@@ -615,7 +615,7 @@ function setListeningVisual(active) {
   micBtn.setAttribute('aria-pressed', String(active));
   micTileWrap.classList.toggle('is-listening', active);
   if (smartMicLabel) {
-    smartMicLabel.textContent = active ? 'Listening…' : 'What are we paying today?';
+    smartMicLabel.textContent = active ? 'Listening…' : 'Smart Mic';
     smartMicLabel.scrollLeft = 0;
   }
 }
