@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=9';
+import { parseVoicePaymentText } from './parser.js?v=10';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -615,7 +615,7 @@ function setListeningVisual(active) {
   micBtn.setAttribute('aria-pressed', String(active));
   micTileWrap.classList.toggle('is-listening', active);
   if (smartMicLabel) {
-    smartMicLabel.textContent = active ? 'Listening…' : 'Smart Mic';
+    smartMicLabel.textContent = active ? 'Listening…' : 'What are we paying today?';
     smartMicLabel.scrollLeft = 0;
   }
 }
