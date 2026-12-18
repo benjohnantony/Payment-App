@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#131316">
   <title>Pay Prototype</title>
-  <link rel="stylesheet" href="styles.css?v=8">
-  <script src="jsQR.min.js?v=8" defer></script>
-  <script type="module" src="app.js?v=8"></script>
+  <link rel="stylesheet" href="styles.css?v=9">
+  <script src="jsQR.min.js?v=9" defer></script>
+  <script type="module" src="app.js?v=9"></script>
 </head>
 <body>
   <div class="device-stage">
@@ -59,12 +59,7 @@
                 <span class="corner corner--tr" aria-hidden="true"></span>
                 <span class="corner corner--bl" aria-hidden="true"></span>
                 <span class="corner corner--br" aria-hidden="true"></span>
-
-                <div class="scan-lock-overlay" id="scan-lock-overlay" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 6 9 17l-5-5"/>
-                  </svg>
-                </div>
+                <span class="scan-laser" aria-hidden="true"></span>
               </div>
 
               <button type="button" id="upload-gallery-btn" class="gallery-pill-btn">

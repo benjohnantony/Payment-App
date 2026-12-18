@@ -270,22 +270,37 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   border-bottom-right-radius: 24px;
 }
 
-.scan-lock-overlay {
+/* Laser line appears only when a QR code is detected */
+.scan-laser {
   position: absolute;
-  inset: 0;
-  border-radius: 20px;
-  background: rgba(24, 128, 56, 0.88);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  left: 16px;
+  right: 16px;
+  top: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #8ab4f8, #ffffff, #8ab4f8, transparent);
+  box-shadow: 0 0 12px rgba(138, 180, 248, 0.95);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease;
 }
 
-.scan-box.is-scanned .scan-lock-overlay {
+.scan-box.is-scanning-qr .scan-laser {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scan-box.is-scanning-qr .scan-laser {
+    animation: qr-detect-sweep 0.38s ease-in-out 1 forwards;
+  }
+}
+
+@keyframes qr-detect-sweep {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(256px);
+  }
 }
 
 .gallery-pill-btn {
@@ -474,7 +489,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.98rem;
+  font-size: calc(0.98rem - 2px);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: #ffffff;
@@ -508,11 +523,6 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   padding: 2px 12px;
   border-radius: 14px;
   cursor: text;
-  transition: background-color 0.25s ease;
-}
-
-.gpay-amount-row.is-autofilled {
-  background: var(--gpay-blue-soft);
 }
 
 .gpay-currency {
@@ -593,31 +603,18 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   max-width: 320px;
   min-height: 40px;
   padding: 8px 16px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 10px;
   background: var(--gpay-surface);
-  color: #ffffff;
+  color: rgba(255, 255, 255, 0.72);
   font: inherit;
   font-size: max(1rem, 0.88rem);
   text-align: center;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, width 0.15s ease;
+  transition: width 0.15s ease;
 }
 
 .gpay-note-input::placeholder {
-  color: #c4c7c5;
-}
-
-/* Live spoken transcript appears inside the subject field in blue */
-.gpay-note-input.is-listening-text {
-  color: var(--gpay-blue);
-  background: #1c2434;
-  border-color: rgba(168, 199, 250, 0.65);
-}
-
-.gpay-note-input.is-autofilled {
-  background: #223047;
-  border-color: var(--gpay-blue);
-  color: #ffffff;
+  color: rgba(227, 227, 227, 0.62);
 }
 
 /* ==========================================================================
@@ -636,18 +633,14 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   position: relative;
   display: inline-flex;
   min-width: 0;
-  max-width: 100%;
-}
-
-.mic-tile-wrap.is-listening {
-  flex: 1;
+  max-width: 50%;
 }
 
 .mic-tile-ring {
   position: absolute;
   inset: -4px;
   border-radius: 999px;
-  border: 2px solid rgba(168, 199, 250, 0.72);
+  border: 2px solid rgba(66, 133, 244, 0.72);
   opacity: 0;
   pointer-events: none;
 }
@@ -677,7 +670,15 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   border: 1.5px solid transparent;
   background:
     linear-gradient(#1b2232, #1b2232) padding-box,
-    linear-gradient(125deg, #4285f4, #a8c7fa, #34a853, #fbbc04, #ea4335) border-box;
+    conic-gradient(
+      from 0deg at 50% 50%,
+      #4285f4 0deg 64deg,
+      #fbbc04 78deg 92deg,
+      #34a853 96deg 112deg,
+      #4285f4 124deg 246deg,
+      #ea4335 262deg 288deg,
+      #4285f4 300deg 360deg
+    ) border-box;
   color: #e8f0fe;
   font: inherit;
   font-size: 0.9rem;
@@ -687,19 +688,19 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(66, 133, 244, 0.28);
-  transition: transform 0.12s ease, box-shadow 0.2s ease, width 0.2s ease;
+  box-shadow: 0 4px 16px rgba(66, 133, 244, 0.25);
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
 }
 
 .smart-mic-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: block;
+  overflow-x: hidden;
   white-space: nowrap;
   min-width: 0;
 }
 
 .smart-mic-pill:hover {
-  box-shadow: 0 6px 20px rgba(168, 199, 250, 0.36);
+  box-shadow: 0 6px 20px rgba(66, 133, 244, 0.36);
 }
 
 .smart-mic-pill:active {
@@ -717,12 +718,19 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 .smart-mic-pill[aria-pressed="true"] {
-  width: 100%;
   background:
     linear-gradient(#182235, #182235) padding-box,
-    linear-gradient(125deg, #4285f4, #a8c7fa, #81c995, #4285f4) border-box;
+    conic-gradient(
+      from 0deg at 50% 50%,
+      #4285f4 0deg 64deg,
+      #fbbc04 78deg 92deg,
+      #34a853 96deg 112deg,
+      #4285f4 124deg 246deg,
+      #ea4335 262deg 288deg,
+      #4285f4 300deg 360deg
+    ) border-box;
   color: #a8c7fa;
-  box-shadow: 0 4px 20px rgba(168, 199, 250, 0.34);
+  box-shadow: 0 4px 20px rgba(66, 133, 244, 0.35);
 }
 
 .smart-mic-pill[aria-pressed="true"] .smart-mic-label {

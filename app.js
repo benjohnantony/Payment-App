@@ -1,4 +1,4 @@
-import { parseVoicePaymentText } from './parser.js?v=8';
+import { parseVoicePaymentText } from './parser.js?v=9';
 
 const DEFAULT_MERCHANT = {
   name: 'SHARMA KIRANA STORE',
@@ -215,13 +215,13 @@ function applyMerchantAndNavigate(merchant) {
   }
   updatePayButtonLabel();
 
-  scanBox.classList.add('is-scanned');
-  setScannerStatus(`Scanned ${merchant.name}`);
+  scanBox.classList.add('is-scanning-qr');
+  setScannerStatus(`Scanning ${merchant.name}…`);
   announce(`Scanned QR code for ${merchant.name}`);
 
-  const delay = prefersReducedMotion() ? 100 : 280;
+  const delay = prefersReducedMotion() ? 100 : 400;
   window.setTimeout(() => {
-    scanBox.classList.remove('is-scanned');
+    scanBox.classList.remove('is-scanning-qr');
     setScannerStatus('');
     navigateToScreen('payment', 'forward');
   }, delay);
@@ -435,7 +435,6 @@ backToScannerBtn.addEventListener('click', () => {
 paymentMenuBtn.addEventListener('click', () => {
   amountInput.value = '';
   descriptionInput.value = '';
-  descriptionInput.classList.remove('is-listening-text', 'is-autofilled');
   resizeAmountInput();
   resizeNoteInput();
   updatePayButtonLabel();
@@ -617,6 +616,7 @@ function setListeningVisual(active) {
   micTileWrap.classList.toggle('is-listening', active);
   if (smartMicLabel) {
     smartMicLabel.textContent = active ? 'Listening…' : 'Smart Mic';
+    smartMicLabel.scrollLeft = 0;
   }
 }
 
@@ -627,8 +627,8 @@ function setMicLiveTranscript(text) {
     smartMicLabel.textContent = 'Listening…';
     return;
   }
-  const display = clean.length > 32 ? `…${clean.slice(-30)}` : clean;
-  smartMicLabel.textContent = `“${display}”`;
+  smartMicLabel.textContent = clean;
+  smartMicLabel.scrollLeft = smartMicLabel.scrollWidth;
 }
 
 function stopAllListening() {
@@ -644,18 +644,7 @@ function stopAllListening() {
   setListeningVisual(false);
 }
 
-function flashAutofilledFields() {
-  amountRow.classList.add('is-autofilled');
-  descriptionInput.classList.add('is-autofilled');
-  const id = window.setTimeout(() => {
-    amountRow.classList.remove('is-autofilled');
-    descriptionInput.classList.remove('is-autofilled');
-  }, 900);
-  state.simTimerIds.push(id);
-}
-
 function curateFromVoicePhrase(rawPhrase) {
-  descriptionInput.classList.remove('is-listening-text');
   const parsed = parseVoicePaymentText(rawPhrase);
 
   if (parsed.formattedAmount) {
@@ -680,7 +669,6 @@ function curateFromVoicePhrase(rawPhrase) {
   resizeNoteInput();
 
   if (parsed.formattedAmount) {
-    flashAutofilledFields();
     announce(
       `Auto-filled ${parsed.formattedAmount} rupees ${parsed.description ? `for ${parsed.description}` : ''}`
     );
